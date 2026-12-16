@@ -50,7 +50,11 @@ ol{margin:8px 0 0;padding-left:20px} li{margin:4px 0}
 #ring text{font-size:12px;font-weight:700;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
 #rProg{font-size:18px;font-weight:600}
 textarea{width:100%;height:110px;margin-top:10px;background:var(--bg);color:var(--muted);border:1px solid var(--axis);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,monospace}
-.aim{font-size:22px;font-weight:700;margin:6px 0 6px}
+.opt{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;width:100%;margin-top:10px;text-align:left;background:var(--bg)}
+.opt[hidden]{display:none}
+.opt[aria-pressed="true"]{border-color:var(--accent)}
+.opt span{color:var(--muted);font-size:14px;grid-column:1} .opt b{font-size:18px;grid-column:1}
+.opt strong{grid-column:2;grid-row:1/3;font-size:22px}
 .btns{display:flex;gap:10px}
 .btns button{flex:1}
 
@@ -144,9 +148,10 @@ textarea{width:100%;height:110px;margin-top:10px;background:var(--bg);color:var(
   </div>
   <div class="card">
     <h2>How to point the dish</h2>
-    <p class="aim">Face north, tilt 20°</p>
-    <p class="muted" id="aimText" style="margin:0"></p>
-    <p class="muted" style="margin:8px 0 0">That's the usual starting point in the northern hemisphere, and the Standard's kickstand and mounts already hold it at about 20°. Once the dish is online, the Starlink app's Alignment tool gives the exact direction. Follow the app if it differs.</p>
+    <button class="opt" id="optUsual" type="button"></button>
+    <button class="opt" id="optBest" type="button"></button>
+    <p class="muted" id="aimText" style="margin:12px 0 0"></p>
+    <p class="muted" style="margin:8px 0 0">Once the dish is online, the Starlink app's Alignment tool shows the direction Starlink wants. Mounts for the Standard hold it at about 20°, so only the direction changes here.</p>
   </div>
   <div class="card">
     <h2>Try another position</h2>
@@ -393,22 +398,37 @@ var C=160,R=128;
 function xy(az,el){var r=R*(90-Math.max(0,el))/90;return [C+r*Math.sin(az*D),C-r*Math.cos(az*D)];}
 function path(fn){var s="";for(var a=0;a<360;a+=2){var p=fn(a);s+=(a?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1);}return s+"Z";}
 function fmt(p){return p<0.05?"0":p<10?p.toFixed(1):String(Math.round(p));}
-// Starlink chooses the final direction, so suggest its usual aim and say what turning the dish would change.
-function aimAdvice(h){
-  if(!traced())return "Scan the skyline to see how much is blocked this way.";
-  var base=blockedShare(h,0,20),best=base,at=0;
-  for(var a=-45;a<=45;a+=5){var s=blockedShare(h,a,20);if(s<best-0.05){best=s;at=a;}}
-  var t=fmt(base)+"% of the view is blocked this way. ";
-  if(base<1)return t+"This spot looks good.";
-  if(base-best<1)return t+"Turning the dish up to 45° either way would barely change that. Moving or raising it would help more.";
-  return t+"Turning it to "+compass(at)+" ("+norm(at)+"°) would cut that to "+fmt(best)+"%, but the Starlink app may then call it misaligned. Moving or raising it is the surer fix.";
+var FULL={N:"north",NNE:"north-northeast",NE:"northeast",NNW:"north-northwest",NW:"northwest"};
+// Least blocked direction within 45 degrees of north. Directions within half a point count as equal,
+// and the one closest to Starlink's usual aim (north, 20 degrees) wins.
+function suggest(h){
+  var c=[0,22.5,-22.5,45,-45].map(function(a){return {face:norm(a),turn:Math.abs(a),pct:blockedShare(h,a,20)};});
+  var low=Math.min.apply(null,c.map(function(o){return o.pct;}));
+  var near=c.filter(function(o){return o.pct<=low+0.5;}),turn=near[0].turn;
+  near=near.filter(function(o){return o.turn===turn;}).sort(function(a,b){return a.pct-b.pct;});
+  return {usual:c[0],best:near[0]};
+}
+function option(id,label,o){
+  $(id).innerHTML="<span>"+label+"</span><b>Face "+FULL[compass(o.face)]+", tilt 20°</b><strong>"+fmt(o.pct)+"%</strong>";
+  $(id).setAttribute("aria-pressed",state.face===o.face&&state.tilt===20);
+  $(id).onclick=function(){state.face=o.face;state.tilt=20;save();renderResult();window.scrollTo(0,0);};
+}
+function renderAdvice(h){
+  var s=suggest(h),turn=s.best.turn>0;
+  option("optUsual","Starlink's usual aim",s.usual);
+  option("optBest","Least blocked, near north",s.best);
+  $("optBest").hidden=!turn;
+  $("aimText").textContent=!traced()?"Scan the skyline to see how much is blocked.":
+    turn?"Percentages are how much of the view is blocked. Start with the usual aim. If the Starlink app reports obstructions, try the least blocked one, though the app may call it misaligned. Moving or raising the dish avoids that trade-off.":
+    s.usual.pct<1?"This spot looks good facing north.":
+    "Turning the dish within 45° of north doesn't help here. Moving or raising it would.";
 }
 function renderResult(){
   $("face").value=state.face;$("tilt").value=state.tilt;
   var arr=filled(),h=horizonFn(arr),pct=blockedShare(h,state.face,state.tilt);
   $("pct").textContent=fmt(pct);
   $("pctFor").textContent="of the view blocked, facing "+compass(state.face)+", tilted "+state.tilt+"°";
-  $("aimText").textContent=aimAdvice(h);
+  renderAdvice(h);
   $("copyMsg").textContent="";$("raw").hidden=true;$("share").hidden=!canShareFile();
   var k=pct<1?["ok","Clear"]:pct<10?["warn","Partly blocked"]:["bad","Heavily blocked"];
   $("pill").className="pill "+k[0];$("pillText").textContent=k[1];
@@ -492,7 +512,7 @@ function init(){
   $("tilt").addEventListener("change",function(e){state.tilt=+e.target.value;save();renderResult();});
   requestAnimationFrame(paint);
 }
-window.__skyscan={cameraDir:cameraDir,getState:function(){return state;},payload:payload,filled:filled,horizonFn:horizonFn,blockedShare:blockedShare,need:need};
+window.__skyscan={cameraDir:cameraDir,getState:function(){return state;},payload:payload,filled:filled,horizonFn:horizonFn,blockedShare:blockedShare,need:need,suggest:suggest};
 init();
 })();
 </script>
