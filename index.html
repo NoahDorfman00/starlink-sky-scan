@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Starlink sky scan</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M0%200h32v32H0z%22/%3E%3Cpath%20d%3D%22M6%2026V12l11%2014%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22bevel%22/%3E%3Cpath%20d%3D%22M15%2027.5C16%2016%2020%208%2030%204.500C23%2011%2020%2018%2019.500%2027.500Z%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%230b1422%22%20d%3D%22M0%200h32v32H0z%22/%3E%3Cpath%20transform%3D%22translate%288.500%206%29%22%20fill%3D%22%23fff%22%20d%3D%22M0%200L4.4%200L4.4%2020L0%2020ZM10.6%200L15%200L15%2020L10.6%2020ZM0%200L4.7%200L15%2020L10.3%2020Z%22/%3E%3C/svg%3E">
 <style>
 /* Black, white and one data blue, set in DIN like a launch webcast. Three screens: start, scan (camera + HUD), result. */
 :root{color-scheme:dark;--bg:#000;--surface:#000;--ink:#fff;--muted:#a3a7ad;--line:#26282c;--axis:#5b5f66;--accent:#4c9dff;--accent-wash:rgba(76,157,255,.2);--obst:#565b63;--crit:#e8413c;--good:#2fc46b;--warn:#f5b32e;
@@ -14,9 +14,9 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
 h1,h2{margin:0;font-family:var(--din);font-weight:700;text-transform:uppercase;line-height:1.1;text-wrap:balance}
-h1{font-size:clamp(34px,10.5vw,46px);letter-spacing:.01em} h2{font-size:19px;letter-spacing:.06em}
+h1{font-size:clamp(30px,9.4vw,42px);letter-spacing:.16em;line-height:1.2} h2{font-size:17px;letter-spacing:.16em}
 button,select{font:inherit;color:inherit;border-radius:0}
-button{cursor:pointer;min-height:50px;padding:12px 18px;background:transparent;border:1px solid rgba(255,255,255,.55);font-family:var(--din);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;transition:background .2s,color .2s}
+button{cursor:pointer;min-height:50px;padding:12px 18px;background:transparent;border:1px solid rgba(255,255,255,.55);font-family:var(--din);font-weight:700;font-size:14px;letter-spacing:.16em;text-transform:uppercase;transition:background .2s,color .2s}
 button:disabled{opacity:.5;cursor:default}
 button.primary{background:#fff;border-color:#fff;color:#000}
 @media (hover:hover){button:not(.primary,.link,.opt,:disabled):hover{background:#fff;color:#000}button.primary:not(:disabled):hover{background:transparent;color:#fff}}
@@ -25,7 +25,7 @@ button.primary{background:#fff;border-color:#fff;color:#000}
 .screen{display:none;min-height:100%;padding:calc(18px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));max-width:540px;margin:0 auto;flex-direction:column;gap:20px}
 .screen.on{display:flex}
 .card{border-top:1px solid var(--line);padding:20px 0 4px}
-.logo{display:block;width:232px;height:auto;color:#fff}
+.logo{display:block;width:212px;height:auto;color:#fff}
 .err{color:#ff8a84} .err:empty{display:none}
 
 #start{position:relative}
@@ -52,7 +52,7 @@ footer p{margin:0 0 8px;font-size:13px}
 .hud.top{top:0;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:34px;background:linear-gradient(#000 0,rgba(0,0,0,.82) 70%,transparent)}
 .hud.bot{bottom:0;padding-top:40px;padding-bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;background:linear-gradient(transparent,rgba(0,0,0,.82) 40px,#000)}
 .hud .muted{color:#d0d3d8}
-.hud h2{font-size:24px;letter-spacing:.03em;margin:12px 0 4px}
+.hud h2{font-size:20px;letter-spacing:.12em;margin:12px 0 4px}
 .hud p{margin:0}
 .hud.top .row{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .step{display:flex;flex:1;gap:6px}
@@ -73,7 +73,7 @@ footer p{margin:0 0 8px;font-size:13px}
 .spin{display:flex;gap:18px;align-items:center}
 #ring{width:104px;height:104px;flex:none}
 #ring text{font-size:12px}
-#rProg{font:700 22px/1.2 var(--din);letter-spacing:.03em;text-transform:uppercase}
+#rProg{font:700 20px/1.2 var(--din);letter-spacing:.1em;text-transform:uppercase}
 textarea{width:100%;height:110px;margin-top:10px;background:#000;color:var(--muted);border:1px solid var(--axis);border-radius:0;padding:10px;font:12px/1.4 ui-monospace,monospace}
 .opt{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;width:100%;margin-top:12px;padding:14px 16px;text-align:left;text-transform:none;letter-spacing:0;border-color:var(--axis)}
 .opt[hidden]{display:none}
@@ -86,7 +86,7 @@ textarea{width:100%;height:110px;margin-top:10px;background:#000;color:var(--mut
 .verdict{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;align-items:center}
 .big{font:700 84px/.9 var(--din);letter-spacing:-.02em}
 .big small{font-size:36px;margin-left:3px}
-.pill{display:inline-flex;align-items:center;gap:8px;font:700 16px/1.2 var(--din);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.pill{display:inline-flex;align-items:center;gap:8px;font:700 16px/1.2 var(--din);letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
 .pill .dot{width:10px;height:10px;border-radius:50%}
 .pill.ok .dot{background:var(--good)} .pill.warn .dot{background:var(--warn)} .pill.bad .dot{background:var(--crit)}
 .verdict p{grid-column:1/-1;margin:10px 0 0}
@@ -96,25 +96,28 @@ textarea{width:100%;height:110px;margin-top:10px;background:#000;color:var(--mut
 .legend i{display:inline-block;width:11px;height:11px;margin-right:7px;vertical-align:-1px}
 .set{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:14px}
 .set select{background:#000;border:1px solid var(--axis);padding:11px 12px;min-width:120px;font-family:var(--din);font-weight:700}
-@media (max-height:700px){.hud h2{font-size:20px;margin-top:8px}.hud.top{padding-bottom:22px}.hud.bot{gap:10px;padding-top:28px}#ring{width:84px;height:84px}.read b{font-size:22px}.cross{width:88px;height:88px;margin:-44px 0 0 -44px}}
+@media (min-width:480px){#start h1{margin-top:216px}}
+@media (min-width:700px){#hero{-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}}
+@media (max-height:700px){.hud h2{font-size:18px;margin-top:8px}.hud.top{padding-bottom:22px}.hud.bot{gap:10px;padding-top:28px}#ring{width:84px;height:84px}.read b{font-size:22px}.cross{width:88px;height:88px;margin:-44px 0 0 -44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#train{stroke-dashoffset:-190}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="nd" viewBox="0 -16 459 37"><path d="M1.4 18.6V1.4L25.4 18.6V1.4M44.5 1.4H54.3a8.6 8.6 0 0 1 0 17.200000000000003H44.5a8.6 8.6 0 0 1 0-17.200000000000003ZM73.4 18.6L86.9 1.4L100.4 18.6M107.9 1.4V18.6M130.9 1.4V18.6M107.9 10H130.9M154.4 1.4H170.8a8.6 8.6 0 0 1 0 17.200000000000003H154.4ZM198.5 1.4H208.3a8.6 8.6 0 0 1 0 17.200000000000003H198.5a8.6 8.6 0 0 1 0-17.200000000000003ZM226.0 1.4H245.20000000000002a4.9 4.9 0 0 1 0 9.8H227.4V18.6M240.4 11.2L250.4 18.6M259.5 1.4H281.9M279.9 10.4H260.9V18.6M292.4 18.6V1.4L305.9 14L319.4 1.4V18.6M329.9 18.6L343.4 1.4L356.9 18.6M364.4 18.6V1.4L388.4 18.6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="bevel"/><path d="M386.2 20C387.9 4 400.4 -11 458.4 -15.5C414.4 -8.5 394.4 2 391.0 20Z" fill="currentColor"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="nd" viewBox="0 0 268.8 20"><path fill="currentColor" d="M0 0L4.4 0L4.4 20L0 20ZM10.6 0L15 0L15 20L10.6 20ZM0 0L4.7 0L15 20L10.3 20ZM31.6 0H31.8A7.2 7.2 0 0 1 39 7.2V12.8A7.2 7.2 0 0 1 31.8 20H31.6A7.2 7.2 0 0 1 24.4 12.8V7.2A7.2 7.2 0 0 1 31.6 0ZM31.7 4.4A2.9 2.9 0 0 0 28.8 7.3V12.7A2.9 2.9 0 0 0 31.7 15.6H31.7A2.9 2.9 0 0 0 34.6 12.7V7.3A2.9 2.9 0 0 0 31.7 4.4ZM46.2 20L52.5 0L57.5 0L63.8 20L59.1 20L55 4.6L50.9 20ZM50.4 12.4L59.6 12.4L59.6 16.3L50.4 16.3ZM71 0L75.4 0L75.4 20L71 20ZM81.6 0L86 0L86 20L81.6 20ZM71 7.9L86 7.9L86 12.1L71 12.1ZM108.4 0H116.2A7 7 0 0 1 123.2 7V13A7 7 0 0 1 116.2 20H108.4ZM112.8 4.4V15.6H115.6A3.2 3.2 0 0 0 118.8 12.4V7.6A3.2 3.2 0 0 0 115.6 4.4ZM139.8 0H140A7.2 7.2 0 0 1 147.2 7.2V12.8A7.2 7.2 0 0 1 140 20H139.8A7.2 7.2 0 0 1 132.6 12.8V7.2A7.2 7.2 0 0 1 139.8 0ZM139.9 4.4A2.9 2.9 0 0 0 137 7.3V12.7A2.9 2.9 0 0 0 139.9 15.6H139.9A2.9 2.9 0 0 0 142.8 12.7V7.3A2.9 2.9 0 0 0 139.9 4.4ZM156.6 0H165.2A6 6 0 0 1 171.2 6V6.4A6 6 0 0 1 165.2 12.4H156.6ZM161 4.4V8H164.6A2.2 2.2 0 0 0 166.8 5.8V6.6A2.2 2.2 0 0 0 164.6 4.4ZM156.6 0L161 0L161 20L156.6 20ZM162.2 11L166.9 11L171.9 20L166.9 20ZM181 0L185.4 0L185.4 20L181 20ZM181 0L194 0L194 4.2L181 4.2ZM181 8.2L192.4 8.2L192.4 12.4L181 12.4ZM203.4 0L207.8 0L207.8 20L203.4 20ZM217.4 0L221.8 0L221.8 20L217.4 20ZM203.4 0L208 0L212.6 8.4L217.2 0L221.8 0L214.5 14.6L210.7 14.6ZM229 20L235.3 0L240.3 0L246.6 20L241.9 20L237.8 4.6L233.7 20ZM233.2 12.4L242.4 12.4L242.4 16.3L233.2 16.3ZM253.8 0L258.2 0L258.2 20L253.8 20ZM264.4 0L268.8 0L268.8 20L264.4 20ZM253.8 0L258.5 0L268.8 20L264.1 20Z"/></symbol></svg>
 
 <section class="screen on" id="start">
-  <svg id="hero" viewBox="255 0 390 330" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <svg id="hero" viewBox="255 0 390 330" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
     <defs>
       <radialGradient id="air" gradientUnits="userSpaceOnUse" cx="450" cy="1108" r="960"><stop offset=".93" stop-color="#000"/><stop offset=".9365" stop-color="#1c4f8f"/><stop offset=".9385" stop-color="#a9d3ff"/><stop offset=".942" stop-color="#2d6fc0" stop-opacity=".55"/><stop offset="1" stop-color="#0a1f3d" stop-opacity="0"/></radialGradient>
-      <linearGradient id="fade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".95"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
+      <linearGradient id="night" x1=".28" x2=".72" y1="0" y2="0"><stop offset="0" stop-color="#0c1726"/><stop offset=".5" stop-color="#171a22"/><stop offset="1" stop-color="#25232a"/></linearGradient>
+      <radialGradient id="soft"><stop offset=".55" stop-color="#c3cad4"/><stop offset="1" stop-color="#c3cad4" stop-opacity="0"/></radialGradient>
     </defs>
-    <g fill="#fff"><circle cx="463" cy="143" r="0.9" opacity="0.9"/><circle cx="520" cy="150" r="0.6" opacity="0.5"/><circle cx="823" cy="131" r="0.9" opacity="0.5"/><circle cx="96" cy="114" r="0.7" opacity="0.5"/><circle cx="92" cy="137" r="0.5" opacity="0.9"/><circle cx="463" cy="167" r="1.2" opacity="0.5"/><circle cx="638" cy="3" r="1.2" opacity="0.35"/><circle cx="60" cy="9" r="0.6" opacity="0.5"/><circle cx="614" cy="7" r="0.9" opacity="0.7"/><circle cx="451" cy="151" r="0.6" opacity="0.5"/><circle cx="655" cy="75" r="0.9" opacity="0.35"/><circle cx="678" cy="21" r="0.9" opacity="0.7"/><circle cx="416" cy="141" r="0.5" opacity="0.7"/><circle cx="322" cy="194" r="0.6" opacity="0.7"/><circle cx="30" cy="17" r="1.2" opacity="0.35"/><circle cx="410" cy="27" r="0.7" opacity="0.9"/><circle cx="68" cy="4" r="0.5" opacity="0.5"/><circle cx="214" cy="13" r="0.9" opacity="0.9"/><circle cx="725" cy="101" r="0.9" opacity="0.35"/><circle cx="579" cy="161" r="0.6" opacity="0.7"/><circle cx="344" cy="22" r="0.7" opacity="0.7"/><circle cx="15" cy="104" r="0.5" opacity="0.5"/><circle cx="252" cy="180" r="0.5" opacity="0.35"/><circle cx="61" cy="119" r="0.9" opacity="0.5"/><circle cx="698" cy="143" r="0.6" opacity="0.9"/><circle cx="521" cy="48" r="0.6" opacity="0.9"/><circle cx="659" cy="98" r="0.5" opacity="0.9"/><circle cx="430" cy="54" r="0.5" opacity="0.7"/><circle cx="885" cy="205" r="1.2" opacity="0.7"/><circle cx="20" cy="53" r="0.6" opacity="0.9"/><circle cx="874" cy="154" r="1.2" opacity="0.35"/><circle cx="43" cy="37" r="0.6" opacity="0.9"/><circle cx="264" cy="2" r="1.2" opacity="0.7"/><circle cx="850" cy="75" r="0.9" opacity="0.35"/><circle cx="76" cy="23" r="0.6" opacity="0.5"/><circle cx="15" cy="153" r="0.7" opacity="0.7"/><circle cx="637" cy="116" r="0.6" opacity="0.9"/><circle cx="852" cy="147" r="0.6" opacity="0.9"/><circle cx="187" cy="160" r="0.6" opacity="0.7"/><circle cx="233" cy="209" r="1.2" opacity="0.5"/><circle cx="742" cy="48" r="0.6" opacity="0.5"/><circle cx="703" cy="99" r="0.9" opacity="0.35"/><circle cx="431" cy="12" r="0.5" opacity="0.35"/><circle cx="39" cy="131" r="0.7" opacity="0.5"/><circle cx="757" cy="180" r="0.9" opacity="0.7"/><circle cx="430" cy="210" r="1.2" opacity="0.9"/><circle cx="300" cy="133" r="0.6" opacity="0.35"/><circle cx="129" cy="58" r="0.9" opacity="0.35"/><circle cx="286" cy="54" r="0.6" opacity="0.35"/><circle cx="70" cy="68" r="0.9" opacity="0.9"/><circle cx="255" cy="15" r="0.5" opacity="0.5"/><circle cx="288" cy="94" r="1.2" opacity="0.5"/><circle cx="94" cy="92" r="0.6" opacity="0.9"/><circle cx="338" cy="168" r="1.2" opacity="0.5"/><circle cx="604" cy="8" r="0.5" opacity="0.9"/><circle cx="366" cy="179" r="0.7" opacity="0.35"/><circle cx="21" cy="153" r="0.5" opacity="0.9"/><circle cx="68" cy="187" r="0.7" opacity="0.7"/><circle cx="139" cy="18" r="0.5" opacity="0.9"/><circle cx="559" cy="94" r="0.5" opacity="0.5"/><circle cx="812" cy="87" r="0.7" opacity="0.35"/><circle cx="701" cy="121" r="0.5" opacity="0.9"/><circle cx="809" cy="7" r="0.9" opacity="0.35"/><circle cx="639" cy="169" r="0.9" opacity="0.9"/><circle cx="596" cy="3" r="1.2" opacity="0.35"/><circle cx="82" cy="23" r="0.5" opacity="0.7"/><circle cx="900" cy="106" r="0.7" opacity="0.9"/><circle cx="752" cy="177" r="1.2" opacity="0.9"/><circle cx="451" cy="118" r="1.2" opacity="0.35"/><circle cx="531" cy="192" r="1.2" opacity="0.35"/><circle cx="317" cy="153" r="0.5" opacity="0.9"/><circle cx="22" cy="58" r="0.5" opacity="0.9"/><circle cx="798" cy="157" r="0.9" opacity="0.7"/><circle cx="11" cy="94" r="0.7" opacity="0.5"/><circle cx="694" cy="156" r="0.6" opacity="0.5"/><circle cx="771" cy="87" r="0.9" opacity="0.9"/><circle cx="247" cy="83" r="0.9" opacity="0.7"/><circle cx="203" cy="162" r="0.9" opacity="0.5"/><circle cx="219" cy="98" r="0.6" opacity="0.7"/><circle cx="214" cy="34" r="0.6" opacity="0.9"/><circle cx="359" cy="214" r="0.5" opacity="0.35"/><circle cx="283" cy="210" r="0.6" opacity="0.35"/><circle cx="461" cy="120" r="0.7" opacity="0.5"/><circle cx="850" cy="105" r="0.9" opacity="0.9"/><circle cx="688" cy="80" r="1.2" opacity="0.9"/><circle cx="328" cy="19" r="0.5" opacity="0.7"/><circle cx="893" cy="155" r="0.5" opacity="0.7"/><circle cx="584" cy="90" r="0.7" opacity="0.35"/><circle cx="656" cy="34" r="0.9" opacity="0.9"/><circle cx="194" cy="6" r="0.7" opacity="0.5"/><circle cx="797" cy="36" r="0.5" opacity="0.35"/><circle cx="457" cy="27" r="1.2" opacity="0.7"/><circle cx="79" cy="175" r="0.6" opacity="0.5"/><circle cx="843" cy="121" r="0.7" opacity="0.5"/><circle cx="731" cy="2" r="0.9" opacity="0.35"/><circle cx="183" cy="57" r="0.7" opacity="0.7"/><circle cx="552" cy="178" r="1.2" opacity="0.5"/><circle cx="402" cy="202" r="0.6" opacity="0.35"/><circle cx="420" cy="184" r="0.9" opacity="0.5"/><circle cx="461" cy="116" r="0.6" opacity="0.35"/><circle cx="385" cy="140" r="1.2" opacity="0.7"/><circle cx="474" cy="83" r="0.6" opacity="0.35"/><circle cx="739" cy="209" r="0.5" opacity="0.5"/><circle cx="248" cy="99" r="0.5" opacity="0.7"/><circle cx="549" cy="202" r="0.7" opacity="0.7"/><circle cx="735" cy="4" r="0.7" opacity="0.35"/><circle cx="38" cy="112" r="0.7" opacity="0.9"/><circle cx="786" cy="70" r="0.9" opacity="0.35"/><circle cx="223" cy="207" r="0.5" opacity="0.9"/><circle cx="819" cy="8" r="0.6" opacity="0.7"/><circle cx="703" cy="201" r="0.6" opacity="0.9"/><circle cx="152" cy="132" r="1.2" opacity="0.9"/><circle cx="504" cy="148" r="0.5" opacity="0.5"/><circle cx="449" cy="134" r="1.2" opacity="0.7"/><circle cx="851" cy="186" r="1.2" opacity="0.5"/><circle cx="535" cy="131" r="1.2" opacity="0.7"/><circle cx="319" cy="171" r="0.9" opacity="0.5"/><circle cx="311" cy="36" r="1.2" opacity="0.7"/><circle cx="586" cy="127" r="0.6" opacity="0.9"/><circle cx="548" cy="29" r="1.2" opacity="0.35"/></g>
+    <path d="M0 0H900V330H0Z" fill="url(#night)"/>
+    <g fill="url(#soft)"><circle cx="245" cy="81" r="3.8" opacity="0.6"/><circle cx="109" cy="188" r="2" opacity="0.45"/><circle cx="409" cy="126" r="1.7" opacity="0.45"/><circle cx="162" cy="27" r="1.7" opacity="0.45"/><circle cx="72" cy="9" r="1" opacity="0.45"/><circle cx="415" cy="144" r="1" opacity="0.45"/><circle cx="787" cy="19" r="1.3" opacity="0.75"/><circle cx="231" cy="137" r="1" opacity="0.75"/><circle cx="553" cy="96" r="3.8" opacity="0.75"/><circle cx="112" cy="71" r="1" opacity="0.45"/><circle cx="223" cy="10" r="2" opacity="0.6"/><circle cx="852" cy="168" r="1.7" opacity="0.75"/><circle cx="830" cy="70" r="1.3" opacity="0.6"/><circle cx="202" cy="46" r="1.3" opacity="0.45"/><circle cx="321" cy="78" r="1.7" opacity="0.6"/><circle cx="646" cy="191" r="1.7" opacity="0.45"/><circle cx="869" cy="159" r="1.7" opacity="0.45"/><circle cx="349" cy="175" r="1.7" opacity="0.45"/><circle cx="258" cy="49" r="1" opacity="0.45"/><circle cx="257" cy="125" r="1.7" opacity="0.6"/><circle cx="302" cy="150" r="1" opacity="0.6"/><circle cx="725" cy="83" r="2" opacity="0.45"/><circle cx="524" cy="53" r="1" opacity="0.6"/><circle cx="427" cy="112" r="1.7" opacity="0.45"/><circle cx="617" cy="77" r="1.7" opacity="0.45"/><circle cx="445" cy="119" r="2" opacity="0.45"/><circle cx="169" cy="63" r="1.7" opacity="0.6"/><circle cx="48" cy="24" r="1.7" opacity="0.6"/><circle cx="51" cy="122" r="2" opacity="0.45"/><circle cx="645" cy="75" r="1.7" opacity="0.6"/><circle cx="535" cy="140" r="1.7" opacity="0.6"/><circle cx="667" cy="124" r="1" opacity="0.6"/><circle cx="152" cy="176" r="1.3" opacity="0.45"/><circle cx="204" cy="21" r="1.7" opacity="0.75"/><circle cx="426" cy="55" r="1.3" opacity="0.6"/><circle cx="654" cy="165" r="3.2" opacity="0.45"/><circle cx="455" cy="74" r="1.7" opacity="0.75"/><circle cx="192" cy="95" r="1.7" opacity="0.75"/><circle cx="653" cy="146" r="1.3" opacity="0.45"/><circle cx="207" cy="86" r="1.3" opacity="0.45"/><circle cx="67" cy="185" r="1.7" opacity="0.45"/><circle cx="787" cy="153" r="1.7" opacity="0.6"/><circle cx="247" cy="35" r="1" opacity="0.45"/><circle cx="343" cy="49" r="1.3" opacity="0.75"/><circle cx="301" cy="121" r="2" opacity="0.6"/><circle cx="30" cy="14" r="2" opacity="0.6"/><circle cx="369" cy="182" r="2" opacity="0.6"/><circle cx="88" cy="77" r="1" opacity="0.45"/><circle cx="756" cy="176" r="1" opacity="0.75"/><circle cx="797" cy="170" r="3.8" opacity="0.75"/><circle cx="894" cy="162" r="1.3" opacity="0.45"/><circle cx="636" cy="53" r="2" opacity="0.45"/><circle cx="143" cy="68" r="1.7" opacity="0.6"/><circle cx="394" cy="157" r="1" opacity="0.45"/><circle cx="166" cy="88" r="2" opacity="0.6"/><circle cx="590" cy="6" r="1.7" opacity="0.45"/><circle cx="469" cy="47" r="3.8" opacity="0.6"/></g>
     <circle cx="450" cy="1108" r="960" fill="url(#air)"/>
-    <path d="M0 150H900V330H0Z" fill="url(#fade)"/>
     <path id="train" d="M235 178C330 112 480 72 665 70" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 900"/>
   </svg>
-  <svg class="logo" viewBox="0 0 459 37" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
+  <svg class="logo" viewBox="0 0 268.8 20" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
   <h1>Starlink sky scan</h1>
   <p class="muted" style="margin:0">See how much of a Starlink Standard dish's view would be blocked at your install spot. It takes about a minute.</p>
   <div class="card">
@@ -133,7 +136,7 @@ textarea{width:100%;height:110px;margin-top:10px;background:#000;color:var(--mut
   <p class="muted err" id="startErr" role="alert"></p>
   <button id="showSaved" type="button" hidden>Show my last scan</button>
   <footer>
-    <svg class="logo" viewBox="0 0 459 37" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
+    <svg class="logo" viewBox="0 0 268.8 20" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
     <p class="muted">Needs a phone, and permission for the camera and motion sensors. Nothing leaves your phone unless you share it.</p>
     <p class="muted">An independent project. Not affiliated with SpaceX or Starlink.</p>
   </footer>
@@ -171,7 +174,7 @@ textarea{width:100%;height:110px;margin-top:10px;background:#000;color:var(--mut
 </section>
 
 <section class="screen" id="result">
-  <svg class="logo" viewBox="0 0 459 37" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
+  <svg class="logo" viewBox="0 0 268.8 20" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
   <h1>Your sky</h1>
   <div class="card">
     <div class="verdict">
@@ -221,7 +224,7 @@ textarea{width:100%;height:110px;margin-top:10px;background:#000;color:var(--mut
     <button id="reset" type="button">New scan</button>
   </div>
   <footer>
-    <svg class="logo" viewBox="0 0 459 37" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
+    <svg class="logo" viewBox="0 0 268.8 20" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
     <p class="muted">Geometry only: the share of a 110° cone that the traced skyline covers. Bearings are magnetic and can be off by 10° or more near metal. It can't predict outage minutes. Confirm with the dish's own obstruction map before mounting anything permanently.</p>
     <p class="muted">An independent project. Not affiliated with SpaceX or Starlink.</p>
   </footer>
