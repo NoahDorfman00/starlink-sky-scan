@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Starlink sky scan</title>
+<style>
+/* Single dark theme: this is a camera tool used outdoors. Three screens: start, scan (camera + HUD), result. */
+:root{color-scheme:dark;--bg:#0e1116;--surface:#181c23;--ink:#eef1f5;--muted:#9aa4b2;--line:#2b3038;--axis:#474d57;--accent:#7ea8f6;--accent-wash:rgba(126,168,246,.18);--obst:#5a626e;--crit:#dc3c3d;--good:#0aac23;--warn:#fbb315}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2{margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:28px} h2{font-size:19px}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:10px;border:1px solid var(--axis);background:var(--surface);padding:12px 16px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#0b0f15;font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted);font-size:14px}
+.screen{display:none;min-height:100%;padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;flex-direction:column;gap:16px}
+.screen.on{display:flex}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+ol{margin:8px 0 0;padding-left:20px} li{margin:4px 0}
+.err{color:#ff8a84}
+
+#scan{padding:0;max-width:none;position:fixed;inset:0;background:#000}
+#scan.on{display:block}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cross{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none}
+.cross::before,.cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.cross::before{left:0;right:0;top:31px;height:2px} .cross::after{top:0;bottom:0;left:31px;width:2px}
+.hud{position:absolute;left:0;right:0;padding:12px 16px;background:rgba(10,12,16,.72);backdrop-filter:blur(6px)}
+.hud.top{top:0;padding-top:calc(12px + env(safe-area-inset-top))}
+.hud.bot{bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.read{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:18px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.btns{display:flex;gap:10px}
+.btns button{flex:1}
+#trace[aria-pressed="true"]{background:var(--crit);border-color:var(--crit);color:#fff}
+
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center}
+.big{font-weight:700;font-size:52px;line-height:1}
+.big small{font-size:24px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.pill .dot{width:10px;height:10px;border-radius:50%}
+.pill.ok .dot{background:var(--good)} .pill.warn .dot{background:var(--warn)} .pill.bad .dot{background:var(--crit)}
+.verdict p{grid-column:1/-1;margin:6px 0 0}
+#sky{display:block;width:100%;max-width:360px;margin:0 auto}
+#sky text{font-size:11px;fill:var(--muted)} #sky .cn{font-size:13px;font-weight:700;fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.set{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:12px}
+.set select{background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;min-width:110px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="screen on" id="start">
+  <h1>Starlink sky scan</h1>
+  <p class="muted" style="margin:0">Trace the skyline around your install spot with your phone. The scan shows how much of a Starlink Standard dish's 110° view is blocked.</p>
+  <div class="card">
+    <h2>How it works</h2>
+    <ol>
+      <li>Stand where the dish will go, phone at dish height, held upright in portrait.</li>
+      <li>Put the crosshair on the top of the treeline or roofline and tap Start tracing.</li>
+      <li>Turn slowly in a full circle, keeping the crosshair on the skyline.</li>
+      <li>Tap Show result.</li>
+    </ol>
+  </div>
+  <button class="primary" id="go" type="button">Start camera and sensors</button>
+  <p class="muted err" id="startErr" role="alert"></p>
+  <button id="showSaved" type="button" hidden>Show my last scan</button>
+  <p class="muted">Needs a phone, an https address, and permission for the camera and motion sensors. Nothing leaves your phone.</p>
+</section>
+
+<section class="screen" id="scan">
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="cross" aria-hidden="true"></div>
+  <div class="hud top">
+    <div class="read"><span id="rBear">Bearing</span><span id="rElev">Elevation</span></div>
+    <div class="muted" id="rNeed"></div>
+    <div class="muted" id="rComp"></div>
+  </div>
+  <div class="hud bot">
+    <div class="muted" id="rProg">0 of 72 directions traced</div>
+    <div class="bar"><i id="progBar"></i></div>
+    <div class="btns">
+      <button id="setNorth" type="button">Crosshair is on north</button>
+      <button id="trace" type="button" aria-pressed="false">Start tracing</button>
+    </div>
+    <button class="primary" id="done" type="button">Show result</button>
+  </div>
+</section>
+
+<section class="screen" id="result">
+  <h1>Your sky</h1>
+  <div class="card">
+    <div class="verdict">
+      <div class="big"><span id="pct"></span><small>%</small></div>
+      <div><span class="pill" id="pill"><span class="dot"></span><span id="pillText"></span></span><div class="muted">of the dish's view is blocked</div></div>
+      <p class="muted" id="detail"></p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Sky from your spot</h2>
+    <p class="muted" style="margin:2px 0 10px">Looking straight up. Centre is overhead, the outer ring is the horizon.</p>
+    <svg id="sky" viewBox="0 0 320 320" role="img" aria-label="Sky plot of traced obstructions and the dish's field of view"></svg>
+    <ul class="legend">
+      <li><i style="background:var(--obst)"></i>Traced skyline</li>
+      <li><i style="background:var(--accent-wash);border:2px solid var(--accent)"></i>Dish's view</li>
+      <li><i style="background:var(--crit)"></i>Blocked part of the view</li>
+    </ul>
+    <p class="muted" id="gaps" style="margin:10px 0 0"></p>
+  </div>
+  <div class="card">
+    <h2>Dish position</h2>
+    <div class="set">
+      <label for="face">Dish faces</label><select id="face"></select>
+      <label for="tilt">Tilt from flat</label><select id="tilt"></select>
+    </div>
+    <p class="muted" style="margin:12px 0 0">Starts at a 20° tilt facing north. The Starlink app tells you the real direction during setup, so adjust if yours differs.</p>
+  </div>
+  <div class="btns">
+    <button id="back" type="button">Keep tracing</button>
+    <button id="reset" type="button">Start over</button>
+  </div>
+  <p class="muted">Geometry only: the share of a 110° cone that the traced skyline covers. Bearings are magnetic and can be off by 10° or more near metal. It can't predict outage minutes. Confirm with the dish's own obstruction map before mounting anything permanently.</p>
+</section>
+
+<script>
+(function(){
+"use strict";
+var D=Math.PI/180,HALF=55,BINS=72,STEP=360/BINS,KEY="skyscan.v1";
+var NAMES=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+var state={sky:new Array(BINS).fill(null),tilt:20,face:0};
+var $=function(id){return document.getElementById(id);};
+function norm(a){return ((a%360)+360)%360;}
+function compass(az){return NAMES[Math.round(norm(az)/22.5)%16];}
+
+/* ---------- geometry ---------- */
+function vec(az,el){return [Math.cos(el*D)*Math.sin(az*D),Math.cos(el*D)*Math.cos(az*D),Math.sin(el*D)];}
+function bore(){return vec(state.face,90-state.tilt);}
+function frame(){var b=bore(),u=[Math.cos(state.face*D),-Math.sin(state.face*D),0];
+  return {b:b,u:u,w:[b[1]*u[2]-b[2]*u[1],b[2]*u[0]-b[0]*u[2],b[0]*u[1]-b[1]*u[0]]};}
+function need(az){var b=bore(),c=Math.cos(HALF*D)-1e-9;
+  for(var e=0;e<=90;e+=0.5){var p=vec(az,e);if(p[0]*b[0]+p[1]*b[1]+p[2]*b[2]>=c)return e;}return null;}
+// fill untraced bins by interpolating around the circle between traced neighbours
+function filled(){
+  var s=state.sky,out=new Array(BINS).fill(0),have=[];
+  for(var i=0;i<BINS;i++)if(s[i]!=null)have.push(i);
+  if(!have.length)return out;
+  for(i=0;i<BINS;i++){
+    if(s[i]!=null){out[i]=s[i];continue;}
+    var a=i,b=i,da=0,db=0;
+    while(s[a]==null){a=(a+BINS-1)%BINS;da++;}
+    while(s[b]==null){b=(b+1)%BINS;db++;}
+    out[i]=(s[a]*db+s[b]*da)/(da+db);
+  }
+  return out;
+}
+function horizonFn(arr){return function(az){var x=norm(az)/STEP,i=Math.floor(x),f=x-i;return arr[i%BINS]*(1-f)+arr[(i+1)%BINS]*f;};}
+function blockedShare(h){
+  var f=frame(),N=6000,hit=0,tot=0,ga=Math.PI*(3-Math.sqrt(5)),cosH=Math.cos(HALF*D);
+  for(var i=0;i<N;i++){
+    var c=1-(1-cosH)*(i+0.5)/N,s=Math.sqrt(1-c*c),ph=i*ga,p=[0,0,0];
+    for(var k=0;k<3;k++)p[k]=f.b[k]*c+f.u[k]*s*Math.cos(ph)+f.w[k]*s*Math.sin(ph);
+    if(p[2]<=0)continue;
+    tot++;
+    if(Math.asin(p[2])/D<h(Math.atan2(p[0],p[1])/D))hit++;
+  }
+  return tot?100*hit/tot:0;
+}
+
+/* ---------- sensors ---------- */
+// Where the back camera points, from W3C deviceorientation angles (portrait).
+// Returns elevation above level and a bearing in the sensor's own frame.
+function cameraDir(alpha,beta,gamma){
+  var a=alpha*D,b=beta*D,g=gamma*D,sA=Math.sin(a),cA=Math.cos(a),sB=Math.sin(b),cB=Math.cos(b),sG=Math.sin(g),cG=Math.cos(g);
+  var x=-(cG*sA*sB+cA*sG),y=-(sA*sG-cA*cG*sB),z=-(cB*cG);
+  return {el:Math.asin(Math.max(-1,Math.min(1,z)))/D,az:norm(Math.atan2(x,y)/D)};
+}
+var north=null,gotAbs=false,cur=null,tracing=false;
+function onOrient(e){
+  if(e.alpha==null||e.beta==null)return;
+  var abs=e.type==="deviceorientationabsolute"||e.absolute===true;
+  if(gotAbs&&!abs)return;
+  if(abs){gotAbs=true;north=0;}
+  // iOS: alpha has an arbitrary zero. While the phone is roughly flat, compare it with the compass heading.
+  else if(typeof e.webkitCompassHeading==="number"&&e.webkitCompassHeading>=0&&Math.abs(e.beta)<30&&Math.abs(e.gamma)<30){
+    north=norm(e.webkitCompassHeading-(360-e.alpha));
+  }
+  var d=cameraDir(e.alpha,e.beta,e.gamma);
+  cur={el:d.el,rel:d.az,az:north==null?null:norm(d.az+north)};
+  if(tracing&&cur.az!=null&&cur.el>-10){
+    state.sky[Math.round(cur.az/STEP)%BINS]=Math.max(0,Math.min(85,cur.el));
+  }
+}
+var lastPaint=0;
+function paint(t){
+  if($("scan").classList.contains("on")&&t-lastPaint>80){
+    lastPaint=t;
+    if(cur){
+      $("rElev").textContent="Elevation "+Math.round(cur.el)+"°";
+      if(cur.az==null){$("rBear").textContent="Bearing not set";$("rNeed").textContent="";
+        $("rComp").textContent="Hold the phone flat for a second to set the compass, or aim at north and tap the button below.";}
+      else{$("rBear").textContent=Math.round(cur.az)+"° "+compass(cur.az);
+        var n=need(cur.az);$("rNeed").textContent=n==null?"The dish doesn't look this way.":"The dish looks above "+Math.round(n)+"° in this direction.";
+        $("rComp").textContent=gotAbs?"":"Compass set. Lay the phone flat again if the bearing drifts.";}
+    }else{$("rBear").textContent="Waiting for sensors";}
+    var got=state.sky.filter(function(v){return v!=null;}).length;
+    $("rProg").textContent=got+" of "+BINS+" directions traced";
+    $("progBar").style.width=(100*got/BINS)+"%";
+  }
+  requestAnimationFrame(paint);
+}
+
+/* ---------- screens ---------- */
+function show(id){["start","scan","result"].forEach(function(s){$(s).classList.toggle("on",s===id);});window.scrollTo(0,0);}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function setTracing(on){tracing=on;$("trace").setAttribute("aria-pressed",on);$("trace").textContent=on?"Pause tracing":"Start tracing";if(!on)save();}
+
+var C=160,R=128;
+function xy(az,el){var r=R*(90-Math.max(0,el))/90;return [C+r*Math.sin(az*D),C-r*Math.cos(az*D)];}
+function path(fn){var s="";for(var a=0;a<360;a+=2){var p=fn(a);s+=(a?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1);}return s+"Z";}
+function renderResult(){
+  var arr=filled(),h=horizonFn(arr),pct=blockedShare(h);
+  $("pct").textContent=pct<0.05?"0":pct<10?pct.toFixed(1):Math.round(pct);
+  var k=pct<1?["ok","Clear"]:pct<10?["warn","Partly blocked"]:["bad","Heavily blocked"];
+  $("pill").className="pill "+k[0];$("pillText").textContent=k[1];
+  var worst=null,wv=0;
+  for(var i=0;i<BINS;i++){var n=need(i*STEP);if(n!=null&&arr[i]-n>wv){wv=arr[i]-n;worst=i*STEP;}}
+  $("detail").textContent=worst==null?"Nothing you traced reaches into the dish's view.":
+    "Worst direction is "+compass(worst)+" ("+Math.round(worst)+"°), where things rise "+Math.round(wv)+"° into the view.";
+  var got=state.sky.filter(function(v){return v!=null;}).length;
+  $("gaps").textContent=got===BINS?"":got===0?"Nothing traced yet, so the sky is shown as open.":
+    (BINS-got)+" of "+BINS+" directions weren't traced and are filled in from their neighbours. Keep tracing for a complete result.";
+  var f=frame(),cH=Math.cos(HALF*D),sH=Math.sin(HALF*D);
+  var ring="M"+(C-R)+" "+C+"a"+R+" "+R+" 0 1 0 "+(2*R)+" 0a"+R+" "+R+" 0 1 0 "+(-2*R)+" 0Z";
+  var obst=ring+path(function(a){return xy(a,h(a));});
+  var cone=path(function(t){var p=[0,0,0];for(var k2=0;k2<3;k2++)p[k2]=f.b[k2]*cH+f.u[k2]*sH*Math.cos(t*D)+f.w[k2]*sH*Math.sin(t*D);
+    return xy(Math.atan2(p[0],p[1])/D,Math.asin(Math.max(-1,Math.min(1,p[2])))/D);});
+  var s='<defs><clipPath id="cc"><path d="'+cone+'"/></clipPath></defs>'+
+    '<circle cx="'+C+'" cy="'+C+'" r="'+R+'" fill="var(--surface)" stroke="var(--axis)"/>';
+  [30,60].forEach(function(e){s+='<circle cx="'+C+'" cy="'+C+'" r="'+(R*(90-e)/90)+'" fill="none" stroke="var(--line)"/>';});
+  s+='<path d="'+cone+'" fill="var(--accent-wash)"/><path d="'+obst+'" fill="var(--obst)" fill-rule="evenodd"/>'+
+     '<path d="'+obst+'" fill="var(--crit)" fill-rule="evenodd" clip-path="url(#cc)"/>'+
+     '<path d="'+cone+'" fill="none" stroke="var(--accent)" stroke-width="2"/>';
+  [["N",0],["E",90],["S",180],["W",270]].forEach(function(d){var r=R+16;
+    s+='<text class="cn" text-anchor="middle" dominant-baseline="central" x="'+(C+r*Math.sin(d[1]*D))+'" y="'+(C-r*Math.cos(d[1]*D))+'">'+d[0]+'</text>';});
+  s+='<text x="'+(C+3)+'" y="'+(C-R*2/3-3)+'">30°</text><text x="'+(C+3)+'" y="'+(C-R/3-3)+'">60°</text>';
+  $("sky").innerHTML=s;
+}
+
+/* ---------- start ---------- */
+var stream=null;
+function startAll(){
+  $("startErr").textContent="";
+  if(!window.isSecureContext){$("startErr").textContent="This page must be opened over https for the camera and sensors to work.";return;}
+  var perm=(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function")
+    ?DeviceOrientationEvent.requestPermission():Promise.resolve("granted");
+  perm.then(function(r){
+    if(r!=="granted")throw new Error("Motion sensor access was declined. Allow it in your browser settings and reload.");
+    window.addEventListener("deviceorientationabsolute",onOrient);
+    window.addEventListener("deviceorientation",onOrient);
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("This browser can't open the camera.");
+    return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+  }).then(function(s){stream=s;$("cam").srcObject=s;show("scan");})
+  .catch(function(e){$("startErr").textContent=(e&&e.name==="NotAllowedError")?"Camera access was declined. Allow it in your browser settings and reload.":(e&&e.message)||"Couldn't start the camera or sensors.";});
+}
+function init(){
+  try{var d=JSON.parse(localStorage.getItem(KEY));
+    if(d&&Array.isArray(d.sky)&&d.sky.length===BINS){state.sky=d.sky.map(function(v){return v==null||!isFinite(+v)?null:+v;});
+      if(isFinite(+d.tilt))state.tilt=+d.tilt;if(isFinite(+d.face))state.face=+d.face;}}catch(e){}
+  var f="";NAMES.forEach(function(n,i){if(i%2===0)f+='<option value="'+(i*22.5)+'">'+n+'</option>';});$("face").innerHTML=f;$("face").value=state.face;
+  var t="";[0,10,20,30,40].forEach(function(x){t+='<option value="'+x+'">'+(x?x+"°":"Flat (0°)")+'</option>';});$("tilt").innerHTML=t;$("tilt").value=state.tilt;
+  if(state.sky.some(function(v){return v!=null;}))$("showSaved").hidden=false;
+  $("go").addEventListener("click",startAll);
+  $("showSaved").addEventListener("click",function(){renderResult();show("result");});
+  $("trace").addEventListener("click",function(){setTracing(!tracing);});
+  $("setNorth").addEventListener("click",function(){if(cur){north=norm(-cur.rel);}});
+  $("done").addEventListener("click",function(){setTracing(false);renderResult();show("result");});
+  $("back").addEventListener("click",function(){if(stream)show("scan");else startAll();});
+  $("reset").addEventListener("click",function(){state.sky=new Array(BINS).fill(null);save();if(stream)show("scan");else show("start");});
+  $("face").addEventListener("change",function(e){state.face=+e.target.value;save();renderResult();});
+  $("tilt").addEventListener("change",function(e){state.tilt=+e.target.value;save();renderResult();});
+  requestAnimationFrame(paint);
+}
+window.__skyscan={cameraDir:cameraDir,state:state,filled:filled,horizonFn:horizonFn,blockedShare:blockedShare,need:need};
+init();
+})();
+</script>
+</body>
+</html>
