@@ -14,6 +14,7 @@ h1,h2{margin:0;line-height:1.15;text-wrap:balance}
 h1{font-size:28px} h2{font-size:19px}
 button,select{font:inherit;color:inherit}
 button{cursor:pointer;border-radius:10px;border:1px solid var(--axis);background:var(--surface);padding:12px 16px}
+button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--accent);border-color:var(--accent);color:#0b0f15;font-weight:600}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .muted{color:var(--muted);font-size:14px}
@@ -33,11 +34,25 @@ ol{margin:8px 0 0;padding-left:20px} li{margin:4px 0}
 .hud.top{top:0;padding-top:calc(12px + env(safe-area-inset-top))}
 .hud.bot{bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .read{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:18px}
-.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.step{font-size:13px;font-weight:600;color:var(--accent)}
+.hud h2{font-size:21px;margin:2px 0 4px}
+.hud p{margin:0}
+.hud.top .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.link{background:none;border:0;padding:10px 0;color:var(--accent);font-size:15px}
+.hud .link{padding:2px 0 10px 12px}
+#cal{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:190px 24px calc(100px + env(safe-area-inset-bottom));text-align:center}
+#cal[hidden],.hud [hidden]{display:none}
+#dial{width:min(64vw,250px);max-height:100%;flex:0 1 auto;min-height:0}
+#dial text{font-weight:700;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+#calMsg{font-size:18px;font-weight:600;min-height:54px;max-width:320px}
+.spin{display:flex;gap:14px;align-items:center}
+#ring{width:112px;height:112px;flex:none}
+#ring text{font-size:12px;font-weight:700;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+#rProg{font-size:18px;font-weight:600}
+textarea{width:100%;height:110px;margin-top:10px;background:var(--bg);color:var(--muted);border:1px solid var(--axis);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,monospace}
+.aim{font-size:22px;font-weight:700;margin:6px 0 6px}
 .btns{display:flex;gap:10px}
 .btns button{flex:1}
-#trace[aria-pressed="true"]{background:var(--crit);border-color:var(--crit);color:#fff}
 
 .verdict{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center}
 .big{font-weight:700;font-size:52px;line-height:1}
@@ -59,38 +74,51 @@ ol{margin:8px 0 0;padding-left:20px} li{margin:4px 0}
 
 <section class="screen on" id="start">
   <h1>Starlink sky scan</h1>
-  <p class="muted" style="margin:0">Trace the skyline around your install spot with your phone. The scan shows how much of a Starlink Standard dish's 110° view is blocked.</p>
+  <p class="muted" style="margin:0">See how much of a Starlink Standard dish's view would be blocked at your install spot. It takes about a minute.</p>
   <div class="card">
-    <h2>How it works</h2>
+    <h2>Three steps</h2>
     <ol>
-      <li>Stand where the dish will go, phone at dish height, held upright in portrait.</li>
-      <li>Put the crosshair on the top of the treeline or roofline and tap Start tracing.</li>
-      <li>Turn slowly in a full circle, keeping the crosshair on the skyline.</li>
-      <li>Tap Show result.</li>
+      <li><b>Set the compass.</b> Hold the phone flat until it finds north by itself.</li>
+      <li><b>Aim.</b> Lift the phone upright and put the crosshair on top of the trees or roofline.</li>
+      <li><b>Turn all the way round.</b> Follow the skyline with the crosshair. It finishes by itself.</li>
     </ol>
   </div>
-  <button class="primary" id="go" type="button">Start camera and sensors</button>
+  <div class="card">
+    <h2>Before you start</h2>
+    <p class="muted" style="margin:6px 0 0">Stand where the dish will go, with the phone close to the height it will sit at. Turn with your whole body and keep the phone close to your chest, so it stays over the same spot. Keep away from cars and metal railings, which throw off the compass.</p>
+  </div>
+  <button class="primary" id="go" type="button">Start</button>
   <p class="muted err" id="startErr" role="alert"></p>
   <button id="showSaved" type="button" hidden>Show my last scan</button>
-  <p class="muted">Needs a phone, an https address, and permission for the camera and motion sensors. Nothing leaves your phone.</p>
+  <p class="muted">Needs a phone, and permission for the camera and motion sensors. Nothing leaves your phone unless you share it.</p>
 </section>
 
 <section class="screen" id="scan">
   <video id="cam" playsinline muted autoplay></video>
-  <div class="cross" aria-hidden="true"></div>
+  <div class="cross" id="cross" aria-hidden="true"></div>
+  <div id="cal">
+    <svg id="dial" viewBox="0 0 240 240" aria-hidden="true">
+      <circle cx="120" cy="120" r="108" fill="none" stroke="var(--line)" stroke-width="8"/>
+      <circle id="calArc" cx="120" cy="120" r="108" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 120 120)"/>
+      <g id="needle"><path d="M120 24l9 18h-18z" fill="var(--crit)"/><text x="120" y="56" font-size="18">N</text></g>
+      <circle cx="120" cy="120" r="30" fill="none" stroke="var(--axis)" stroke-width="2"/>
+      <circle id="bubble" cx="120" cy="120" r="14" fill="var(--axis)"/>
+    </svg>
+    <div id="calMsg" role="status"></div>
+  </div>
   <div class="hud top">
-    <div class="read"><span id="rBear">Bearing</span><span id="rElev">Elevation</span></div>
-    <div class="muted" id="rNeed"></div>
-    <div class="muted" id="rComp"></div>
+    <div class="row"><div class="step" id="sStep"></div><button class="link" id="exit" type="button">Exit</button></div>
+    <h2 id="sTitle"></h2>
+    <p class="muted" id="sText"></p>
   </div>
   <div class="hud bot">
-    <div class="muted" id="rProg">0 of 72 directions traced</div>
-    <div class="bar"><i id="progBar"></i></div>
-    <div class="btns">
-      <button id="setNorth" type="button">Crosshair is on north</button>
-      <button id="trace" type="button" aria-pressed="false">Start tracing</button>
+    <div class="spin" id="spinBox">
+      <svg id="ring" viewBox="0 0 120 120" aria-hidden="true"></svg>
+      <div><div id="rProg"></div><div class="muted" id="rHint" role="status"></div></div>
     </div>
-    <button class="primary" id="done" type="button">Show result</button>
+    <div class="read" id="readout"><span id="rBear"></span><span id="rElev"></span></div>
+    <button class="primary" id="main" type="button"></button>
+    <button class="link" id="alt" type="button" style="padding:4px 0"></button>
   </div>
 </section>
 
@@ -99,7 +127,7 @@ ol{margin:8px 0 0;padding-left:20px} li{margin:4px 0}
   <div class="card">
     <div class="verdict">
       <div class="big"><span id="pct"></span><small>%</small></div>
-      <div><span class="pill" id="pill"><span class="dot"></span><span id="pillText"></span></span><div class="muted">of the dish's view is blocked</div></div>
+      <div><span class="pill" id="pill"><span class="dot"></span><span id="pillText"></span></span><div class="muted" id="pctFor"></div></div>
       <p class="muted" id="detail"></p>
     </div>
   </div>
@@ -115,16 +143,32 @@ ol{margin:8px 0 0;padding-left:20px} li{margin:4px 0}
     <p class="muted" id="gaps" style="margin:10px 0 0"></p>
   </div>
   <div class="card">
-    <h2>Dish position</h2>
+    <h2>How to point the dish</h2>
+    <p class="aim">Face north, tilt 20°</p>
+    <p class="muted" id="aimText" style="margin:0"></p>
+    <p class="muted" style="margin:8px 0 0">That's the usual starting point in the northern hemisphere, and the Standard's kickstand and mounts already hold it at about 20°. Once the dish is online, the Starlink app's Alignment tool gives the exact direction. Follow the app if it differs.</p>
+  </div>
+  <div class="card">
+    <h2>Try another position</h2>
     <div class="set">
       <label for="face">Dish faces</label><select id="face"></select>
       <label for="tilt">Tilt from flat</label><select id="tilt"></select>
     </div>
-    <p class="muted" style="margin:12px 0 0">Starts at a 20° tilt facing north. The Starlink app tells you the real direction during setup, so adjust if yours differs.</p>
+    <p class="muted" style="margin:12px 0 0">Changes the numbers and the plot above.</p>
+  </div>
+  <div class="card">
+    <h2>Send the scan data</h2>
+    <p class="muted" style="margin:6px 0 12px">For checking that the scan worked. Contains the skyline, sensor readings, time and browser version. No photos or location.</p>
+    <div class="btns">
+      <button class="primary" id="copy" type="button">Copy data</button>
+      <button id="share" type="button" hidden>Share file</button>
+    </div>
+    <p class="muted" id="copyMsg" role="status" style="margin:10px 0 0"></p>
+    <textarea id="raw" readonly hidden aria-label="Scan data"></textarea>
   </div>
   <div class="btns">
-    <button id="back" type="button">Keep tracing</button>
-    <button id="reset" type="button">Start over</button>
+    <button id="back" type="button">Fix part of it</button>
+    <button id="reset" type="button">New scan</button>
   </div>
   <p class="muted">Geometry only: the share of a 110° cone that the traced skyline covers. Bearings are magnetic and can be off by 10° or more near metal. It can't predict outage minutes. Confirm with the dish's own obstruction map before mounting anything permanently.</p>
 </section>
@@ -134,7 +178,8 @@ ol{margin:8px 0 0;padding-left:20px} li{margin:4px 0}
 "use strict";
 var D=Math.PI/180,HALF=55,BINS=72,STEP=360/BINS,KEY="skyscan.v1";
 var NAMES=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
-var state={sky:new Array(BINS).fill(null),tilt:20,face:0};
+function blank(){return {sky:new Array(BINS).fill(null),tilt:20,face:0,when:null,cals:[],log:[]};}
+var state=blank();
 var $=function(id){return document.getElementById(id);};
 function norm(a){return ((a%360)+360)%360;}
 function compass(az){return NAMES[Math.round(norm(az)/22.5)%16];}
@@ -142,7 +187,7 @@ function compass(az){return NAMES[Math.round(norm(az)/22.5)%16];}
 /* ---------- geometry ---------- */
 function vec(az,el){return [Math.cos(el*D)*Math.sin(az*D),Math.cos(el*D)*Math.cos(az*D),Math.sin(el*D)];}
 function bore(){return vec(state.face,90-state.tilt);}
-function frame(){var b=bore(),u=[Math.cos(state.face*D),-Math.sin(state.face*D),0];
+function frame(face,tilt){var b=vec(face,90-tilt),u=[Math.cos(face*D),-Math.sin(face*D),0];
   return {b:b,u:u,w:[b[1]*u[2]-b[2]*u[1],b[2]*u[0]-b[0]*u[2],b[0]*u[1]-b[1]*u[0]]};}
 function need(az){var b=bore(),c=Math.cos(HALF*D)-1e-9;
   for(var e=0;e<=90;e+=0.5){var p=vec(az,e);if(p[0]*b[0]+p[1]*b[1]+p[2]*b[2]>=c)return e;}return null;}
@@ -161,8 +206,8 @@ function filled(){
   return out;
 }
 function horizonFn(arr){return function(az){var x=norm(az)/STEP,i=Math.floor(x),f=x-i;return arr[i%BINS]*(1-f)+arr[(i+1)%BINS]*f;};}
-function blockedShare(h){
-  var f=frame(),N=6000,hit=0,tot=0,ga=Math.PI*(3-Math.sqrt(5)),cosH=Math.cos(HALF*D);
+function blockedShare(h,face,tilt){
+  var f=frame(face,tilt),N=6000,hit=0,tot=0,ga=Math.PI*(3-Math.sqrt(5)),cosH=Math.cos(HALF*D);
   for(var i=0;i<N;i++){
     var c=1-(1-cosH)*(i+0.5)/N,s=Math.sqrt(1-c*c),ph=i*ga,p=[0,0,0];
     for(var k=0;k<3;k++)p[k]=f.b[k]*c+f.u[k]*s*Math.cos(ph)+f.w[k]*s*Math.sin(ph);
@@ -181,62 +226,200 @@ function cameraDir(alpha,beta,gamma){
   var x=-(cG*sA*sB+cA*sG),y=-(sA*sG-cA*cG*sB),z=-(cB*cG);
   return {el:Math.asin(Math.max(-1,Math.min(1,z)))/D,az:norm(Math.atan2(x,y)/D)};
 }
-var north=null,gotAbs=false,cur=null,tracing=false;
+var north=null,gotAbs=false,cur=null,step=null,tracing=false,fixing=false,spinStart=0,lastLog=0,acc=[];
+var cal=null,FLAT=15,HOLD=1500;
+function circMean(a){var x=0,y=0;a.forEach(function(v){x+=Math.cos(v*D);y+=Math.sin(v*D);});return norm(Math.atan2(y,x)/D);}
+function angDiff(a,b){return norm(a-b+180)-180;}
+function r1(v){return v==null?null:Math.round(v*10)/10;}
+function traced(){return state.sky.filter(function(v){return v!=null;}).length;}
 function onOrient(e){
   if(e.alpha==null||e.beta==null)return;
   var abs=e.type==="deviceorientationabsolute"||e.absolute===true;
   if(gotAbs&&!abs)return;
-  if(abs){gotAbs=true;north=0;}
-  // iOS: alpha has an arbitrary zero. While the phone is roughly flat, compare it with the compass heading.
-  else if(typeof e.webkitCompassHeading==="number"&&e.webkitCompassHeading>=0&&Math.abs(e.beta)<30&&Math.abs(e.gamma)<30){
-    north=norm(e.webkitCompassHeading-(360-e.alpha));
+  if(abs)gotAbs=true;
+  var now=performance.now(),d=cameraDir(e.alpha,e.beta,e.gamma);
+  var top=norm(360-e.alpha);   // where the top edge of the phone points, in the sensor's own frame
+  var comp=abs?top:(typeof e.webkitCompassHeading==="number"&&e.webkitCompassHeading>=0?e.webkitCompassHeading:null);
+  cur={el:d.el,rel:d.az,az:north==null?null:norm(d.az+north),beta:e.beta,gamma:e.gamma,comp:comp,acc:abs?null:e.webkitCompassAccuracy};
+  if(step==="cal")calibrate(top,now);
+  else if(step==="spin"&&tracing&&cur.az!=null&&cur.el>-10&&cur.el<88)record(now);
+}
+// iOS gives alpha an arbitrary zero. While the phone is held flat, the gap between the compass
+// heading and alpha stays constant, so average it for a moment and keep it fixed for the whole scan.
+function calibrate(top,now){
+  if(!cal||cal.done)return;
+  cal.flat=Math.abs(cur.beta)<FLAT&&Math.abs(cur.gamma)<FLAT;
+  cal.unsure=typeof cur.acc==="number"&&(cur.acc<0||cur.acc>45);
+  if(!cal.flat||cur.comp==null||cal.unsure){cal.s=[];cal.t0=now;return;}
+  var off=norm(cur.comp-top);
+  if(!cal.s.length)cal.t0=now;
+  cal.s.push(off);
+  var m=circMean(cal.s),spread=0;
+  cal.s.forEach(function(v){spread=Math.max(spread,Math.abs(angDiff(v,m)));});
+  if(spread>6){cal.s=[off];cal.t0=now;return;}
+  if(now-cal.t0>=HOLD&&cal.s.length>=10)setNorth(m,gotAbs?"absolute":"compass",spread);
+}
+function setNorth(off,how,spread){
+  north=off;
+  state.cals.push({how:how,offset:r1(off),spread:r1(spread),accuracy:cur&&typeof cur.acc==="number"?r1(cur.acc):null,samples:cal?cal.s.length:0});
+  if(cal)cal.done=true;
+  if(navigator.vibrate)navigator.vibrate(60);
+  if(how==="manual"){setStep("aim");return;}
+  setTimeout(function(){if(step==="cal")setStep("aim");},1100);
+}
+function record(now){
+  var i=Math.round(cur.az/STEP)%BINS,el=Math.max(0,Math.min(85,cur.el)),b=acc[i];
+  if(!b||now-b.t>3000)b=acc[i]={sum:0,n:0,t:now};   // a later pass over the same direction replaces the earlier one
+  b.sum+=el;b.n++;b.t=now;state.sky[i]=b.sum/b.n;
+  if(now-lastLog>=200&&state.log.length<900){lastLog=now;state.log.push([Math.round(now-spinStart),r1(cur.az),r1(cur.el),r1(cur.beta),r1(cur.gamma),r1(cur.comp)]);}
+  if(!fixing&&traced()===BINS)finish();
+}
+
+/* ---------- guided steps ---------- */
+var STEPS={
+  cal:["Step 1 of 3","Set the compass","Hold the phone flat in front of you, screen up, like a plate."],
+  manual:["Step 1 of 3","Set north by hand","Hold the phone upright, put the crosshair on something you know is due north, then tap the button."],
+  aim:["Step 2 of 3","Aim at the skyline","Lift the phone upright. Put the crosshair on the top of the trees or roofline in front of you."],
+  spin:["Step 3 of 3","Turn all the way round","Turn your whole body slowly, one way. Tilt the phone up and down to keep the crosshair on the skyline."]
+};
+function setStep(s){
+  step=s;tracing=s==="spin";
+  if(s==="cal"){north=null;cal={s:[],t0:performance.now(),begun:performance.now(),done:false};}
+  if(s==="spin"){spinStart=performance.now();lastLog=0;acc=[];if(!state.when)state.when=new Date().toISOString();}
+  var t=STEPS[s];$("sStep").textContent=t[0];$("sTitle").textContent=t[1];
+  $("sText").textContent=s==="spin"&&fixing?"Go back over the part you want to fix, then tap Show result.":t[2];
+  $("cal").hidden=s!=="cal";$("cross").style.display=s==="cal"?"none":"";
+  $("spinBox").hidden=s!=="spin";$("readout").hidden=s==="cal"||s==="manual";$("main").hidden=s==="cal";
+  $("main").textContent=s==="manual"?"This is north":s==="aim"?"Start turning":fixing?"Show result":"Finish early";
+  $("main").classList.toggle("primary",s!=="spin"||fixing);
+  $("alt").textContent=s==="cal"?"Set north by hand instead":s==="manual"?"Use the compass instead":s==="aim"?"Set the compass again":"Pause";
+  $("main").disabled=false;
+  paintScan();
+}
+function onMain(){
+  if(step==="manual"){if(cur){cal=null;setNorth(norm(-cur.rel),"manual",0);}}
+  else if(step==="aim")setStep("spin");
+  else if(step==="spin")finish();
+}
+function onAlt(){
+  if(step==="cal")setStep("manual");
+  else if(step==="manual"||step==="aim")setStep("cal");
+  else{tracing=!tracing;$("alt").textContent=tracing?"Pause":"Resume";}
+}
+function finish(){
+  if(navigator.vibrate)navigator.vibrate([60,60,60]);
+  stopCamera();save();renderResult();show("result");
+}
+function calMessage(now){
+  if(cal.done)return "Compass set. You're facing "+compass(cur.comp)+".";
+  if(!cur)return "Waiting for the motion sensors…";
+  if(!cal.flat)return "Lay it flatter, until the dot is in the circle.";
+  if(cur.comp==null)return now-cal.begun>4000?"No compass on this phone. Set north by hand below.":"Looking for the compass…";
+  if(cal.unsure)return "The compass isn't sure. Swing the phone in a figure 8, then hold it flat.";
+  return "Hold still…";
+}
+function spinHint(){
+  if(!tracing)return "Paused. Tap Resume to carry on.";
+  if(cur&&(cur.el<=-10||cur.el>=88))return "Point the crosshair at the skyline.";
+  if(fixing)return "New readings replace the old ones.";
+  var got=traced();
+  if(got<BINS*0.75||!cur||cur.az==null)return "Keep turning.";
+  var best=null;
+  state.sky.forEach(function(v,i){if(v==null){var d=angDiff(i*STEP,cur.az);if(best==null||Math.abs(d)<Math.abs(best))best=d;}});
+  return best==null?"":"Nearly there. Turn "+(best<0?"left":"right")+" to "+compass(cur.az+best)+" to fill the gap.";
+}
+function ringPoint(a,r){return (60+r*Math.sin(a*D)).toFixed(1)+" "+(60-r*Math.cos(a*D)).toFixed(1);}
+function paintRing(){
+  var s="";
+  for(var i=0;i<BINS;i++)s+='<path d="M'+ringPoint(i*STEP,44)+"L"+ringPoint(i*STEP,56)+'" stroke="var('+(state.sky[i]==null?"--axis":"--accent")+')" stroke-width="3.4"/>';
+  s+='<text x="60" y="27">N</text>';
+  if(cur&&cur.az!=null)s+='<path d="M'+ringPoint(cur.az,38)+"L"+ringPoint(cur.az-150,12)+"L"+ringPoint(cur.az+150,12)+'Z" fill="#fff"/>';
+  $("ring").innerHTML=s;
+}
+function setText(id,t){if($(id).textContent!==t)$(id).textContent=t;}
+function paintScan(){
+  var now=performance.now();
+  if(step==="cal"){
+    var c=cur||{beta:0,gamma:0,comp:null},k=function(v){return Math.max(-64,Math.min(64,v*2));};
+    $("bubble").setAttribute("cx",120+k(c.gamma));$("bubble").setAttribute("cy",120+k(c.beta));
+    $("bubble").setAttribute("fill",cal.flat?"var(--good)":"var(--axis)");
+    $("needle").setAttribute("transform","rotate("+(c.comp==null?0:-c.comp)+" 120 120)");
+    $("needle").setAttribute("opacity",c.comp==null?0.25:1);
+    var p=cal.done?100:cal.s.length?Math.min(100,100*(now-cal.t0)/HOLD):0;
+    $("calArc").setAttribute("stroke-dasharray",p+" 100");$("calArc").setAttribute("opacity",p?1:0);
+    setText("calMsg",calMessage(now));
+    return;
   }
-  var d=cameraDir(e.alpha,e.beta,e.gamma);
-  cur={el:d.el,rel:d.az,az:north==null?null:norm(d.az+north)};
-  if(tracing&&cur.az!=null&&cur.el>-10){
-    state.sky[Math.round(cur.az/STEP)%BINS]=Math.max(0,Math.min(85,cur.el));
+  if(!cur)return;
+  if(cur.az!=null)setText("rBear","Facing "+Math.round(cur.az)%360+"° "+compass(cur.az));
+  setText("rElev",Math.round(cur.el)+"° up");
+  if(step==="aim"){
+    var up=cur.el>-10&&cur.el<88;$("main").disabled=!up;
+    setText("main",up?"Start turning":"Lift the phone upright");
+  }
+  if(step==="spin"){
+    paintRing();setText("rProg",Math.round(100*traced()/BINS)+"% traced");setText("rHint",spinHint());
   }
 }
 var lastPaint=0;
 function paint(t){
-  if($("scan").classList.contains("on")&&t-lastPaint>80){
-    lastPaint=t;
-    if(cur){
-      $("rElev").textContent="Elevation "+Math.round(cur.el)+"°";
-      if(cur.az==null){$("rBear").textContent="Bearing not set";$("rNeed").textContent="";
-        $("rComp").textContent="Hold the phone flat for a second to set the compass, or aim at north and tap the button below.";}
-      else{$("rBear").textContent=Math.round(cur.az)+"° "+compass(cur.az);
-        var n=need(cur.az);$("rNeed").textContent=n==null?"The dish doesn't look this way.":"The dish looks above "+Math.round(n)+"° in this direction.";
-        $("rComp").textContent=gotAbs?"":"Compass set. Lay the phone flat again if the bearing drifts.";}
-    }else{$("rBear").textContent="Waiting for sensors";}
-    var got=state.sky.filter(function(v){return v!=null;}).length;
-    $("rProg").textContent=got+" of "+BINS+" directions traced";
-    $("progBar").style.width=(100*got/BINS)+"%";
-  }
+  if(step&&t-lastPaint>80){lastPaint=t;paintScan();}
   requestAnimationFrame(paint);
 }
 
 /* ---------- screens ---------- */
 function show(id){["start","scan","result"].forEach(function(s){$(s).classList.toggle("on",s===id);});window.scrollTo(0,0);}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
-function setTracing(on){tracing=on;$("trace").setAttribute("aria-pressed",on);$("trace").textContent=on?"Pause tracing":"Start tracing";if(!on)save();}
+
+/* ---------- sharing ---------- */
+function payload(){
+  return JSON.stringify({app:"skyscan",v:2,when:state.when,ua:navigator.userAgent,face:state.face,tilt:state.tilt,
+    blocked:r1(blockedShare(horizonFn(filled()),state.face,state.tilt)),traced:traced(),sky:state.sky.map(r1),
+    cals:state.cals,logCols:["ms","bearing","elevation","beta","gamma","compass"],log:state.log});
+}
+function showRaw(msg){$("raw").hidden=false;$("raw").value=payload();$("raw").focus();$("raw").select();$("copyMsg").textContent=msg;}
+function copyData(){
+  var manual="Couldn't copy automatically. Copy the text below.";
+  if(!navigator.clipboard){showRaw(manual);return;}
+  navigator.clipboard.writeText(payload()).then(function(){$("copyMsg").textContent="Copied. Paste it into your chat with Claude.";},function(){showRaw(manual);});
+}
+function dataFile(){return new File([payload()],"sky-scan.json",{type:"application/json"});}
+function canShareFile(){try{return !!(navigator.canShare&&navigator.canShare({files:[dataFile()]}));}catch(e){return false;}}
+function shareData(){
+  navigator.share({files:[dataFile()]}).catch(function(e){if(e&&e.name!=="AbortError")showRaw("Couldn't open the share sheet. Copy the text below.");});
+}
 
 var C=160,R=128;
 function xy(az,el){var r=R*(90-Math.max(0,el))/90;return [C+r*Math.sin(az*D),C-r*Math.cos(az*D)];}
 function path(fn){var s="";for(var a=0;a<360;a+=2){var p=fn(a);s+=(a?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1);}return s+"Z";}
+function fmt(p){return p<0.05?"0":p<10?p.toFixed(1):String(Math.round(p));}
+// Starlink chooses the final direction, so suggest its usual aim and say what turning the dish would change.
+function aimAdvice(h){
+  if(!traced())return "Scan the skyline to see how much is blocked this way.";
+  var base=blockedShare(h,0,20),best=base,at=0;
+  for(var a=-45;a<=45;a+=5){var s=blockedShare(h,a,20);if(s<best-0.05){best=s;at=a;}}
+  var t=fmt(base)+"% of the view is blocked this way. ";
+  if(base<1)return t+"This spot looks good.";
+  if(base-best<1)return t+"Turning the dish up to 45° either way would barely change that. Moving or raising it would help more.";
+  return t+"Turning it to "+compass(at)+" ("+norm(at)+"°) would cut that to "+fmt(best)+"%, but the Starlink app may then call it misaligned. Moving or raising it is the surer fix.";
+}
 function renderResult(){
-  var arr=filled(),h=horizonFn(arr),pct=blockedShare(h);
-  $("pct").textContent=pct<0.05?"0":pct<10?pct.toFixed(1):Math.round(pct);
+  $("face").value=state.face;$("tilt").value=state.tilt;
+  var arr=filled(),h=horizonFn(arr),pct=blockedShare(h,state.face,state.tilt);
+  $("pct").textContent=fmt(pct);
+  $("pctFor").textContent="of the view blocked, facing "+compass(state.face)+", tilted "+state.tilt+"°";
+  $("aimText").textContent=aimAdvice(h);
+  $("copyMsg").textContent="";$("raw").hidden=true;$("share").hidden=!canShareFile();
   var k=pct<1?["ok","Clear"]:pct<10?["warn","Partly blocked"]:["bad","Heavily blocked"];
   $("pill").className="pill "+k[0];$("pillText").textContent=k[1];
   var worst=null,wv=0;
   for(var i=0;i<BINS;i++){var n=need(i*STEP);if(n!=null&&arr[i]-n>wv){wv=arr[i]-n;worst=i*STEP;}}
   $("detail").textContent=worst==null?"Nothing you traced reaches into the dish's view.":
     "Worst direction is "+compass(worst)+" ("+Math.round(worst)+"°), where things rise "+Math.round(wv)+"° into the view.";
-  var got=state.sky.filter(function(v){return v!=null;}).length;
+  var got=traced();
   $("gaps").textContent=got===BINS?"":got===0?"Nothing traced yet, so the sky is shown as open.":
-    (BINS-got)+" of "+BINS+" directions weren't traced and are filled in from their neighbours. Keep tracing for a complete result.";
-  var f=frame(),cH=Math.cos(HALF*D),sH=Math.sin(HALF*D);
+    (BINS-got)+" of "+BINS+" directions weren't traced and are filled in from their neighbours. Use Fix part of it to fill them in.";
+  var f=frame(state.face,state.tilt),cH=Math.cos(HALF*D),sH=Math.sin(HALF*D);
   var ring="M"+(C-R)+" "+C+"a"+R+" "+R+" 0 1 0 "+(2*R)+" 0a"+R+" "+R+" 0 1 0 "+(-2*R)+" 0Z";
   var obst=ring+path(function(a){return xy(a,h(a));});
   var cone=path(function(t){var p=[0,0,0];for(var k2=0;k2<3;k2++)p[k2]=f.b[k2]*cH+f.u[k2]*sH*Math.cos(t*D)+f.w[k2]*sH*Math.sin(t*D);
@@ -254,10 +437,19 @@ function renderResult(){
 }
 
 /* ---------- start ---------- */
-var stream=null;
-function startAll(){
+var stream=null,lock=null,starting=false;
+function stopCamera(){
+  step=null;tracing=false;
+  if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
+  $("cam").srcObject=null;
+  if(lock){lock.release().catch(function(){});lock=null;}
+}
+function keepAwake(){if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){if(step)lock=l;else l.release();}).catch(function(){});}
+function startAll(fresh){
+  if(starting)return;
   $("startErr").textContent="";
   if(!window.isSecureContext){$("startErr").textContent="This page must be opened over https for the camera and sensors to work.";return;}
+  starting=true;
   var perm=(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function")
     ?DeviceOrientationEvent.requestPermission():Promise.resolve("granted");
   perm.then(function(r){
@@ -266,28 +458,41 @@ function startAll(){
     window.addEventListener("deviceorientation",onOrient);
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("This browser can't open the camera.");
     return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
-  }).then(function(s){stream=s;$("cam").srcObject=s;show("scan");})
-  .catch(function(e){$("startErr").textContent=(e&&e.name==="NotAllowedError")?"Camera access was declined. Allow it in your browser settings and reload.":(e&&e.message)||"Couldn't start the camera or sensors.";});
+  }).then(function(s){
+    starting=false;stream=s;$("cam").srcObject=s;
+    if(fresh)state=blank();
+    fixing=!fresh&&traced()===BINS;
+    show("scan");setStep("cal");keepAwake();
+  }).catch(function(e){starting=false;show("start");$("startErr").textContent=(e&&e.name==="NotAllowedError")?"Camera access was declined. Allow it in your browser settings and reload.":(e&&e.message)||"Couldn't start the camera or sensors.";});
 }
 function init(){
   try{var d=JSON.parse(localStorage.getItem(KEY));
     if(d&&Array.isArray(d.sky)&&d.sky.length===BINS){state.sky=d.sky.map(function(v){return v==null||!isFinite(+v)?null:+v;});
-      if(isFinite(+d.tilt))state.tilt=+d.tilt;if(isFinite(+d.face))state.face=+d.face;}}catch(e){}
-  var f="";NAMES.forEach(function(n,i){if(i%2===0)f+='<option value="'+(i*22.5)+'">'+n+'</option>';});$("face").innerHTML=f;$("face").value=state.face;
-  var t="";[0,10,20,30,40].forEach(function(x){t+='<option value="'+x+'">'+(x?x+"°":"Flat (0°)")+'</option>';});$("tilt").innerHTML=t;$("tilt").value=state.tilt;
-  if(state.sky.some(function(v){return v!=null;}))$("showSaved").hidden=false;
-  $("go").addEventListener("click",startAll);
+      if(isFinite(+d.tilt))state.tilt=+d.tilt;if(isFinite(+d.face))state.face=+d.face;
+      if(Array.isArray(d.cals))state.cals=d.cals;if(Array.isArray(d.log))state.log=d.log;state.when=d.when||null;}}catch(e){}
+  var f="";NAMES.forEach(function(n,i){f+='<option value="'+(i*22.5)+'">'+n+'</option>';});$("face").innerHTML=f;
+  var t="";[0,10,20,30,40].forEach(function(x){t+='<option value="'+x+'">'+(x?x+"°":"Flat (0°)")+'</option>';});$("tilt").innerHTML=t;
+  $("showSaved").hidden=!traced();
+  $("go").addEventListener("click",function(){startAll(true);});
   $("showSaved").addEventListener("click",function(){renderResult();show("result");});
-  $("trace").addEventListener("click",function(){setTracing(!tracing);});
-  $("setNorth").addEventListener("click",function(){if(cur){north=norm(-cur.rel);}});
-  $("done").addEventListener("click",function(){setTracing(false);renderResult();show("result");});
-  $("back").addEventListener("click",function(){if(stream)show("scan");else startAll();});
-  $("reset").addEventListener("click",function(){state.sky=new Array(BINS).fill(null);save();if(stream)show("scan");else show("start");});
+  $("main").addEventListener("click",onMain);
+  $("alt").addEventListener("click",onAlt);
+  $("exit").addEventListener("click",function(){stopCamera();if(traced()){save();$("showSaved").hidden=false;}show("start");});
+  $("back").addEventListener("click",function(){startAll(false);});
+  $("reset").addEventListener("click",function(){startAll(true);});
+  $("copy").addEventListener("click",copyData);
+  $("share").addEventListener("click",shareData);
+  // The sensor frame can reset while the page is in the background, so set the compass again afterwards.
+  document.addEventListener("visibilitychange",function(){
+    if(!step)return;
+    if(document.hidden){tracing=false;save();}
+    else{setStep("cal");keepAwake();}
+  });
   $("face").addEventListener("change",function(e){state.face=+e.target.value;save();renderResult();});
   $("tilt").addEventListener("change",function(e){state.tilt=+e.target.value;save();renderResult();});
   requestAnimationFrame(paint);
 }
-window.__skyscan={cameraDir:cameraDir,state:state,filled:filled,horizonFn:horizonFn,blockedShare:blockedShare,need:need};
+window.__skyscan={cameraDir:cameraDir,getState:function(){return state;},payload:payload,filled:filled,horizonFn:horizonFn,blockedShare:blockedShare,need:need};
 init();
 })();
 </script>
