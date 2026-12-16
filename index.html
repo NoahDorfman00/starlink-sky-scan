@@ -3,88 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>Starlink sky scan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M0%200h32v32H0z%22/%3E%3Cpath%20d%3D%22M6%2026V12l11%2014%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22bevel%22/%3E%3Cpath%20d%3D%22M15%2027.5C16%2016%2020%208%2030%204.500C23%2011%2020%2018%2019.500%2027.500Z%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
 <style>
-/* Single dark theme: this is a camera tool used outdoors. Three screens: start, scan (camera + HUD), result. */
-:root{color-scheme:dark;--bg:#0e1116;--surface:#181c23;--ink:#eef1f5;--muted:#9aa4b2;--line:#2b3038;--axis:#474d57;--accent:#7ea8f6;--accent-wash:rgba(126,168,246,.18);--obst:#5a626e;--crit:#dc3c3d;--good:#0aac23;--warn:#fbb315}
+/* Black, white and one data blue, set in DIN like a launch webcast. Three screens: start, scan (camera + HUD), result. */
+:root{color-scheme:dark;--bg:#000;--surface:#000;--ink:#fff;--muted:#a3a7ad;--line:#26282c;--axis:#5b5f66;--accent:#4c9dff;--accent-wash:rgba(76,157,255,.2);--obst:#565b63;--crit:#e8413c;--good:#2fc46b;--warn:#f5b32e;
+  --din:"D-DIN","DIN Alternate",Bahnschrift,"Helvetica Neue",Arial,sans-serif;--body:"Helvetica Neue",Helvetica,system-ui,Arial,sans-serif}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-h1,h2{margin:0;line-height:1.15;text-wrap:balance}
-h1{font-size:28px} h2{font-size:19px}
-button,select{font:inherit;color:inherit}
-button{cursor:pointer;border-radius:10px;border:1px solid var(--axis);background:var(--surface);padding:12px 16px}
-button:disabled{opacity:.45;cursor:default}
-button.primary{background:var(--accent);border-color:var(--accent);color:#0b0f15;font-weight:600}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+h1,h2{margin:0;font-family:var(--din);font-weight:700;text-transform:uppercase;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(34px,10.5vw,46px);letter-spacing:.01em} h2{font-size:19px;letter-spacing:.06em}
+button,select{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer;min-height:50px;padding:12px 18px;background:transparent;border:1px solid rgba(255,255,255,.55);font-family:var(--din);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;transition:background .2s,color .2s}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:#fff;border-color:#fff;color:#000}
+@media (hover:hover){button:not(.primary,.link,.opt,:disabled):hover{background:#fff;color:#000}button.primary:not(:disabled):hover{background:transparent;color:#fff}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .muted{color:var(--muted);font-size:14px}
-.screen{display:none;min-height:100%;padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;flex-direction:column;gap:16px}
+.screen{display:none;min-height:100%;padding:calc(18px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));max-width:540px;margin:0 auto;flex-direction:column;gap:20px}
 .screen.on{display:flex}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
-ol{margin:8px 0 0;padding-left:20px} li{margin:4px 0}
-.err{color:#ff8a84}
+.card{border-top:1px solid var(--line);padding:20px 0 4px}
+.logo{display:block;width:232px;height:auto;color:#fff}
+.err{color:#ff8a84} .err:empty{display:none}
+
+#start{position:relative}
+#hero{position:absolute;left:50%;top:0;width:100vw;max-width:900px;transform:translateX(-50%);height:330px;z-index:0;pointer-events:none}
+#start>*:not(#hero){position:relative;z-index:1}
+#start h1{margin-top:172px}
+#train{animation:pass 14s linear infinite}
+@keyframes pass{from{stroke-dashoffset:150}to{stroke-dashoffset:-620}}
+#start ol{list-style:none;margin:8px 0 0;padding:0;counter-reset:s}
+#start li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;padding:12px 0;color:var(--muted);font-size:15px;line-height:1.45}
+#start li+li{border-top:1px solid var(--line)}
+#start li::before{content:counter(s);grid-row:1/3;font:700 26px/1 var(--din);color:#fff}
+#start li b{display:block;color:#fff;font-family:var(--din);letter-spacing:.04em;font-size:17px}
+footer{border-top:1px solid var(--line);padding-top:20px;margin-top:4px}
+footer .logo{width:160px;margin-bottom:10px}
+footer p{margin:0 0 8px;font-size:13px}
 
 #scan{padding:0;max-width:none;position:fixed;inset:0;background:#000}
 #scan.on{display:block}
 #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cross{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none}
-.cross::before,.cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
-.cross::before{left:0;right:0;top:31px;height:2px} .cross::after{top:0;bottom:0;left:31px;width:2px}
-.hud{position:absolute;left:0;right:0;padding:12px 16px;background:rgba(10,12,16,.72);backdrop-filter:blur(6px)}
-.hud.top{top:0;padding-top:calc(12px + env(safe-area-inset-top))}
-.hud.bot{bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-.read{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:18px}
-.step{font-size:13px;font-weight:600;color:var(--accent)}
-.hud h2{font-size:21px;margin:2px 0 4px}
+.cross{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;pointer-events:none;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}
+.cross svg{display:block;width:100%;height:100%}
+.hud{position:absolute;left:0;right:0;padding:14px 20px}
+.hud.top{top:0;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:34px;background:linear-gradient(#000 0,rgba(0,0,0,.82) 70%,transparent)}
+.hud.bot{bottom:0;padding-top:40px;padding-bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;background:linear-gradient(transparent,rgba(0,0,0,.82) 40px,#000)}
+.hud .muted{color:#d0d3d8}
+.hud h2{font-size:24px;letter-spacing:.03em;margin:12px 0 4px}
 .hud p{margin:0}
-.hud.top .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.link{background:none;border:0;padding:10px 0;color:var(--accent);font-size:15px}
-.hud .link{padding:2px 0 10px 12px}
-#cal{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:190px 24px calc(100px + env(safe-area-inset-bottom));text-align:center}
+.hud.top .row{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.step{display:flex;flex:1;gap:6px}
+.step i{flex:1;font:700 12px/1 var(--din);letter-spacing:.1em;text-transform:uppercase;color:#8d9299;border-top:2px solid #4a4e55;padding-top:7px}
+.step i.done{border-color:#fff} .step i.on{border-color:var(--accent);color:#fff}
+.read{display:grid;grid-template-columns:1.3fr .9fr 1fr;border-top:1px solid rgba(255,255,255,.28);padding-top:10px;gap:12px}
+.read small{display:block;font:700 11px/1.2 var(--din);letter-spacing:.12em;text-transform:uppercase;color:#a3a7ad}
+.read b{display:block;font:700 25px/1.15 var(--din);white-space:nowrap}
+.link{background:none;border:0;min-height:44px;padding:8px 0;font-size:13px;color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:5px}
+.acts{display:flex;flex-direction:column;gap:8px}
+.acts .link{margin-bottom:-6px}
+.acts.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#cal{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:190px 24px calc(100px + env(safe-area-inset-bottom));text-align:center}
 #cal[hidden],.hud [hidden]{display:none}
-#dial{width:min(64vw,250px);max-height:100%;flex:0 1 auto;min-height:0}
-#dial text{font-weight:700;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
-#calMsg{font-size:18px;font-weight:600;min-height:54px;max-width:320px}
-.spin{display:flex;gap:14px;align-items:center}
-#ring{width:112px;height:112px;flex:none}
-#ring text{font-size:12px;font-weight:700;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
-#rProg{font-size:18px;font-weight:600}
-textarea{width:100%;height:110px;margin-top:10px;background:var(--bg);color:var(--muted);border:1px solid var(--axis);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,monospace}
-.opt{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;width:100%;margin-top:10px;text-align:left;background:var(--bg)}
+#dial{width:min(64vw,260px);max-height:100%;flex:0 1 auto;min-height:0}
+#dial text,#ring text{font-family:var(--din);font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central}
+#calMsg{font-size:17px;min-height:52px;max-width:320px}
+.spin{display:flex;gap:18px;align-items:center}
+#ring{width:104px;height:104px;flex:none}
+#ring text{font-size:12px}
+#rProg{font:700 22px/1.2 var(--din);letter-spacing:.03em;text-transform:uppercase}
+textarea{width:100%;height:110px;margin-top:10px;background:#000;color:var(--muted);border:1px solid var(--axis);border-radius:0;padding:10px;font:12px/1.4 ui-monospace,monospace}
+.opt{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;width:100%;margin-top:12px;padding:14px 16px;text-align:left;text-transform:none;letter-spacing:0;border-color:var(--axis)}
 .opt[hidden]{display:none}
-.opt[aria-pressed="true"]{border-color:var(--accent)}
-.opt span{color:var(--muted);font-size:14px;grid-column:1} .opt b{font-size:18px;grid-column:1}
-.opt strong{grid-column:2;grid-row:1/3;font-size:22px}
-.btns{display:flex;gap:10px}
+.opt[aria-pressed="true"]{border-color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+.opt span{color:var(--muted);font:400 14px/1.4 var(--body);grid-column:1} .opt b{font-size:18px;grid-column:1}
+.opt strong{grid-column:2;grid-row:1/3;font-size:28px}
+.btns{display:flex;gap:12px}
 .btns button{flex:1}
 
-.verdict{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center}
-.big{font-weight:700;font-size:52px;line-height:1}
-.big small{font-size:24px;font-weight:500}
-.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;align-items:center}
+.big{font:700 84px/.9 var(--din);letter-spacing:-.02em}
+.big small{font-size:36px;margin-left:3px}
+.pill{display:inline-flex;align-items:center;gap:8px;font:700 16px/1.2 var(--din);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .pill .dot{width:10px;height:10px;border-radius:50%}
 .pill.ok .dot{background:var(--good)} .pill.warn .dot{background:var(--warn)} .pill.bad .dot{background:var(--crit)}
-.verdict p{grid-column:1/-1;margin:6px 0 0}
-#sky{display:block;width:100%;max-width:360px;margin:0 auto}
-#sky text{font-size:11px;fill:var(--muted)} #sky .cn{font-size:13px;font-weight:700;fill:var(--ink)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted)}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.set{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:12px}
-.set select{background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;min-width:110px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.verdict p{grid-column:1/-1;margin:10px 0 0}
+#sky{display:block;width:100%;max-width:400px;margin:0 auto}
+#sky text{font-family:var(--din);font-size:11px;fill:#d0d3d8} #sky .cn{font-size:15px;font-weight:700;fill:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;margin-right:7px;vertical-align:-1px}
+.set{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:14px}
+.set select{background:#000;border:1px solid var(--axis);padding:11px 12px;min-width:120px;font-family:var(--din);font-weight:700}
+@media (max-height:700px){.hud h2{font-size:20px;margin-top:8px}.hud.top{padding-bottom:22px}.hud.bot{gap:10px;padding-top:28px}#ring{width:84px;height:84px}.read b{font-size:22px}.cross{width:88px;height:88px;margin:-44px 0 0 -44px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#train{stroke-dashoffset:-190}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="nd" viewBox="0 -16 459 37"><path d="M1.4 18.6V1.4L25.4 18.6V1.4M44.5 1.4H54.3a8.6 8.6 0 0 1 0 17.200000000000003H44.5a8.6 8.6 0 0 1 0-17.200000000000003ZM73.4 18.6L86.9 1.4L100.4 18.6M107.9 1.4V18.6M130.9 1.4V18.6M107.9 10H130.9M154.4 1.4H170.8a8.6 8.6 0 0 1 0 17.200000000000003H154.4ZM198.5 1.4H208.3a8.6 8.6 0 0 1 0 17.200000000000003H198.5a8.6 8.6 0 0 1 0-17.200000000000003ZM226.0 1.4H245.20000000000002a4.9 4.9 0 0 1 0 9.8H227.4V18.6M240.4 11.2L250.4 18.6M259.5 1.4H281.9M279.9 10.4H260.9V18.6M292.4 18.6V1.4L305.9 14L319.4 1.4V18.6M329.9 18.6L343.4 1.4L356.9 18.6M364.4 18.6V1.4L388.4 18.6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="bevel"/><path d="M386.2 20C387.9 4 400.4 -11 458.4 -15.5C414.4 -8.5 394.4 2 391.0 20Z" fill="currentColor"/></symbol></svg>
 
 <section class="screen on" id="start">
+  <svg id="hero" viewBox="255 0 390 330" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="air" gradientUnits="userSpaceOnUse" cx="450" cy="1108" r="960"><stop offset=".93" stop-color="#000"/><stop offset=".9365" stop-color="#1c4f8f"/><stop offset=".9385" stop-color="#a9d3ff"/><stop offset=".942" stop-color="#2d6fc0" stop-opacity=".55"/><stop offset="1" stop-color="#0a1f3d" stop-opacity="0"/></radialGradient>
+      <linearGradient id="fade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".95"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
+    </defs>
+    <g fill="#fff"><circle cx="463" cy="143" r="0.9" opacity="0.9"/><circle cx="520" cy="150" r="0.6" opacity="0.5"/><circle cx="823" cy="131" r="0.9" opacity="0.5"/><circle cx="96" cy="114" r="0.7" opacity="0.5"/><circle cx="92" cy="137" r="0.5" opacity="0.9"/><circle cx="463" cy="167" r="1.2" opacity="0.5"/><circle cx="638" cy="3" r="1.2" opacity="0.35"/><circle cx="60" cy="9" r="0.6" opacity="0.5"/><circle cx="614" cy="7" r="0.9" opacity="0.7"/><circle cx="451" cy="151" r="0.6" opacity="0.5"/><circle cx="655" cy="75" r="0.9" opacity="0.35"/><circle cx="678" cy="21" r="0.9" opacity="0.7"/><circle cx="416" cy="141" r="0.5" opacity="0.7"/><circle cx="322" cy="194" r="0.6" opacity="0.7"/><circle cx="30" cy="17" r="1.2" opacity="0.35"/><circle cx="410" cy="27" r="0.7" opacity="0.9"/><circle cx="68" cy="4" r="0.5" opacity="0.5"/><circle cx="214" cy="13" r="0.9" opacity="0.9"/><circle cx="725" cy="101" r="0.9" opacity="0.35"/><circle cx="579" cy="161" r="0.6" opacity="0.7"/><circle cx="344" cy="22" r="0.7" opacity="0.7"/><circle cx="15" cy="104" r="0.5" opacity="0.5"/><circle cx="252" cy="180" r="0.5" opacity="0.35"/><circle cx="61" cy="119" r="0.9" opacity="0.5"/><circle cx="698" cy="143" r="0.6" opacity="0.9"/><circle cx="521" cy="48" r="0.6" opacity="0.9"/><circle cx="659" cy="98" r="0.5" opacity="0.9"/><circle cx="430" cy="54" r="0.5" opacity="0.7"/><circle cx="885" cy="205" r="1.2" opacity="0.7"/><circle cx="20" cy="53" r="0.6" opacity="0.9"/><circle cx="874" cy="154" r="1.2" opacity="0.35"/><circle cx="43" cy="37" r="0.6" opacity="0.9"/><circle cx="264" cy="2" r="1.2" opacity="0.7"/><circle cx="850" cy="75" r="0.9" opacity="0.35"/><circle cx="76" cy="23" r="0.6" opacity="0.5"/><circle cx="15" cy="153" r="0.7" opacity="0.7"/><circle cx="637" cy="116" r="0.6" opacity="0.9"/><circle cx="852" cy="147" r="0.6" opacity="0.9"/><circle cx="187" cy="160" r="0.6" opacity="0.7"/><circle cx="233" cy="209" r="1.2" opacity="0.5"/><circle cx="742" cy="48" r="0.6" opacity="0.5"/><circle cx="703" cy="99" r="0.9" opacity="0.35"/><circle cx="431" cy="12" r="0.5" opacity="0.35"/><circle cx="39" cy="131" r="0.7" opacity="0.5"/><circle cx="757" cy="180" r="0.9" opacity="0.7"/><circle cx="430" cy="210" r="1.2" opacity="0.9"/><circle cx="300" cy="133" r="0.6" opacity="0.35"/><circle cx="129" cy="58" r="0.9" opacity="0.35"/><circle cx="286" cy="54" r="0.6" opacity="0.35"/><circle cx="70" cy="68" r="0.9" opacity="0.9"/><circle cx="255" cy="15" r="0.5" opacity="0.5"/><circle cx="288" cy="94" r="1.2" opacity="0.5"/><circle cx="94" cy="92" r="0.6" opacity="0.9"/><circle cx="338" cy="168" r="1.2" opacity="0.5"/><circle cx="604" cy="8" r="0.5" opacity="0.9"/><circle cx="366" cy="179" r="0.7" opacity="0.35"/><circle cx="21" cy="153" r="0.5" opacity="0.9"/><circle cx="68" cy="187" r="0.7" opacity="0.7"/><circle cx="139" cy="18" r="0.5" opacity="0.9"/><circle cx="559" cy="94" r="0.5" opacity="0.5"/><circle cx="812" cy="87" r="0.7" opacity="0.35"/><circle cx="701" cy="121" r="0.5" opacity="0.9"/><circle cx="809" cy="7" r="0.9" opacity="0.35"/><circle cx="639" cy="169" r="0.9" opacity="0.9"/><circle cx="596" cy="3" r="1.2" opacity="0.35"/><circle cx="82" cy="23" r="0.5" opacity="0.7"/><circle cx="900" cy="106" r="0.7" opacity="0.9"/><circle cx="752" cy="177" r="1.2" opacity="0.9"/><circle cx="451" cy="118" r="1.2" opacity="0.35"/><circle cx="531" cy="192" r="1.2" opacity="0.35"/><circle cx="317" cy="153" r="0.5" opacity="0.9"/><circle cx="22" cy="58" r="0.5" opacity="0.9"/><circle cx="798" cy="157" r="0.9" opacity="0.7"/><circle cx="11" cy="94" r="0.7" opacity="0.5"/><circle cx="694" cy="156" r="0.6" opacity="0.5"/><circle cx="771" cy="87" r="0.9" opacity="0.9"/><circle cx="247" cy="83" r="0.9" opacity="0.7"/><circle cx="203" cy="162" r="0.9" opacity="0.5"/><circle cx="219" cy="98" r="0.6" opacity="0.7"/><circle cx="214" cy="34" r="0.6" opacity="0.9"/><circle cx="359" cy="214" r="0.5" opacity="0.35"/><circle cx="283" cy="210" r="0.6" opacity="0.35"/><circle cx="461" cy="120" r="0.7" opacity="0.5"/><circle cx="850" cy="105" r="0.9" opacity="0.9"/><circle cx="688" cy="80" r="1.2" opacity="0.9"/><circle cx="328" cy="19" r="0.5" opacity="0.7"/><circle cx="893" cy="155" r="0.5" opacity="0.7"/><circle cx="584" cy="90" r="0.7" opacity="0.35"/><circle cx="656" cy="34" r="0.9" opacity="0.9"/><circle cx="194" cy="6" r="0.7" opacity="0.5"/><circle cx="797" cy="36" r="0.5" opacity="0.35"/><circle cx="457" cy="27" r="1.2" opacity="0.7"/><circle cx="79" cy="175" r="0.6" opacity="0.5"/><circle cx="843" cy="121" r="0.7" opacity="0.5"/><circle cx="731" cy="2" r="0.9" opacity="0.35"/><circle cx="183" cy="57" r="0.7" opacity="0.7"/><circle cx="552" cy="178" r="1.2" opacity="0.5"/><circle cx="402" cy="202" r="0.6" opacity="0.35"/><circle cx="420" cy="184" r="0.9" opacity="0.5"/><circle cx="461" cy="116" r="0.6" opacity="0.35"/><circle cx="385" cy="140" r="1.2" opacity="0.7"/><circle cx="474" cy="83" r="0.6" opacity="0.35"/><circle cx="739" cy="209" r="0.5" opacity="0.5"/><circle cx="248" cy="99" r="0.5" opacity="0.7"/><circle cx="549" cy="202" r="0.7" opacity="0.7"/><circle cx="735" cy="4" r="0.7" opacity="0.35"/><circle cx="38" cy="112" r="0.7" opacity="0.9"/><circle cx="786" cy="70" r="0.9" opacity="0.35"/><circle cx="223" cy="207" r="0.5" opacity="0.9"/><circle cx="819" cy="8" r="0.6" opacity="0.7"/><circle cx="703" cy="201" r="0.6" opacity="0.9"/><circle cx="152" cy="132" r="1.2" opacity="0.9"/><circle cx="504" cy="148" r="0.5" opacity="0.5"/><circle cx="449" cy="134" r="1.2" opacity="0.7"/><circle cx="851" cy="186" r="1.2" opacity="0.5"/><circle cx="535" cy="131" r="1.2" opacity="0.7"/><circle cx="319" cy="171" r="0.9" opacity="0.5"/><circle cx="311" cy="36" r="1.2" opacity="0.7"/><circle cx="586" cy="127" r="0.6" opacity="0.9"/><circle cx="548" cy="29" r="1.2" opacity="0.35"/></g>
+    <circle cx="450" cy="1108" r="960" fill="url(#air)"/>
+    <path d="M0 150H900V330H0Z" fill="url(#fade)"/>
+    <path id="train" d="M235 178C330 112 480 72 665 70" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 9 0 900"/>
+  </svg>
+  <svg class="logo" viewBox="0 0 459 37" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
   <h1>Starlink sky scan</h1>
   <p class="muted" style="margin:0">See how much of a Starlink Standard dish's view would be blocked at your install spot. It takes about a minute.</p>
   <div class="card">
     <h2>Three steps</h2>
     <ol>
-      <li><b>Set the compass.</b> Hold the phone flat until it finds north by itself.</li>
-      <li><b>Aim.</b> Lift the phone upright and put the crosshair on top of the trees or roofline.</li>
-      <li><b>Turn all the way round.</b> Follow the skyline with the crosshair. It finishes by itself.</li>
+      <li><b>Set the compass</b> Hold the phone flat until it finds north by itself.</li>
+      <li><b>Aim</b> Lift the phone upright and put the crosshair on top of the trees or roofline.</li>
+      <li><b>Turn all the way round</b> Follow the skyline with the crosshair. It finishes by itself.</li>
     </ol>
   </div>
   <div class="card">
@@ -94,16 +132,20 @@ textarea{width:100%;height:110px;margin-top:10px;background:var(--bg);color:var(
   <button class="primary" id="go" type="button">Start</button>
   <p class="muted err" id="startErr" role="alert"></p>
   <button id="showSaved" type="button" hidden>Show my last scan</button>
-  <p class="muted">Needs a phone, and permission for the camera and motion sensors. Nothing leaves your phone unless you share it.</p>
+  <footer>
+    <svg class="logo" viewBox="0 0 459 37" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
+    <p class="muted">Needs a phone, and permission for the camera and motion sensors. Nothing leaves your phone unless you share it.</p>
+    <p class="muted">An independent project. Not affiliated with SpaceX or Starlink.</p>
+  </footer>
 </section>
 
 <section class="screen" id="scan">
   <video id="cam" playsinline muted autoplay></video>
-  <div class="cross" id="cross" aria-hidden="true"></div>
+  <div class="cross" id="cross" aria-hidden="true"><svg viewBox="0 0 104 104" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="52" cy="52" r="34" opacity=".8"/><path d="M0 52H42M62 52H104M52 0V42M52 62V104"/><circle cx="52" cy="52" r="1.8" fill="#fff" stroke="none"/></svg></div>
   <div id="cal">
     <svg id="dial" viewBox="0 0 240 240" aria-hidden="true">
-      <circle cx="120" cy="120" r="108" fill="none" stroke="var(--line)" stroke-width="8"/>
-      <circle id="calArc" cx="120" cy="120" r="108" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 120 120)"/>
+      <circle cx="120" cy="120" r="108" fill="none" stroke="var(--line)" stroke-width="3"/>
+      <circle id="calArc" cx="120" cy="120" r="108" fill="none" stroke="var(--accent)" stroke-width="5" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 120 120)"/>
       <g id="needle"><path d="M120 24l9 18h-18z" fill="var(--crit)"/><text x="120" y="56" font-size="18">N</text></g>
       <circle cx="120" cy="120" r="30" fill="none" stroke="var(--axis)" stroke-width="2"/>
       <circle id="bubble" cx="120" cy="120" r="14" fill="var(--axis)"/>
@@ -111,7 +153,7 @@ textarea{width:100%;height:110px;margin-top:10px;background:var(--bg);color:var(
     <div id="calMsg" role="status"></div>
   </div>
   <div class="hud top">
-    <div class="row"><div class="step" id="sStep"></div><button class="link" id="exit" type="button">Exit</button></div>
+    <div class="row"><div class="step" id="sStep" role="img"><i>Compass</i><i>Aim</i><i>Turn</i></div><button class="link" id="exit" type="button">Exit</button></div>
     <h2 id="sTitle"></h2>
     <p class="muted" id="sText"></p>
   </div>
@@ -120,13 +162,16 @@ textarea{width:100%;height:110px;margin-top:10px;background:var(--bg);color:var(
       <svg id="ring" viewBox="0 0 120 120" aria-hidden="true"></svg>
       <div><div id="rProg"></div><div class="muted" id="rHint" role="status"></div></div>
     </div>
-    <div class="read" id="readout"><span id="rBear"></span><span id="rElev"></span></div>
-    <button class="primary" id="main" type="button"></button>
-    <button class="link" id="alt" type="button" style="padding:4px 0"></button>
+    <div class="read" id="readout"><div><small>Heading</small><b id="rBear">--</b></div><div><small>Elevation</small><b id="rElev">--</b></div><div><small>Time</small><b id="rTime"></b></div></div>
+    <div class="acts" id="acts">
+      <button class="primary" id="main" type="button"></button>
+      <button class="link" id="alt" type="button"></button>
+    </div>
   </div>
 </section>
 
 <section class="screen" id="result">
+  <svg class="logo" viewBox="0 0 459 37" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
   <h1>Your sky</h1>
   <div class="card">
     <div class="verdict">
@@ -175,7 +220,11 @@ textarea{width:100%;height:110px;margin-top:10px;background:var(--bg);color:var(
     <button id="back" type="button">Fix part of it</button>
     <button id="reset" type="button">New scan</button>
   </div>
-  <p class="muted">Geometry only: the share of a 110° cone that the traced skyline covers. Bearings are magnetic and can be off by 10° or more near metal. It can't predict outage minutes. Confirm with the dish's own obstruction map before mounting anything permanently.</p>
+  <footer>
+    <svg class="logo" viewBox="0 0 459 37" role="img" aria-label="Noah Dorfman"><use href="#nd"/></svg>
+    <p class="muted">Geometry only: the share of a 110° cone that the traced skyline covers. Bearings are magnetic and can be off by 10° or more near metal. It can't predict outage minutes. Confirm with the dish's own obstruction map before mounting anything permanently.</p>
+    <p class="muted">An independent project. Not affiliated with SpaceX or Starlink.</p>
+  </footer>
 </section>
 
 <script>
@@ -291,12 +340,16 @@ function setStep(s){
   step=s;tracing=s==="spin";
   if(s==="cal"){north=null;cal={s:[],t0:performance.now(),begun:performance.now(),done:false};}
   if(s==="spin"){spinStart=performance.now();lastLog=0;acc=[];if(!state.when)state.when=new Date().toISOString();}
-  var t=STEPS[s];$("sStep").textContent=t[0];$("sTitle").textContent=t[1];
+  var t=STEPS[s];var at=s==="aim"?1:s==="spin"?2:0;
+  $("sStep").setAttribute("aria-label",t[0]);
+  Array.prototype.forEach.call($("sStep").children,function(el,i){el.className=i<at?"done":i===at?"on":"";});
+  $("sTitle").textContent=t[1];
   $("sText").textContent=s==="spin"&&fixing?"Go back over the part you want to fix, then tap Show result.":t[2];
   $("cal").hidden=s!=="cal";$("cross").style.display=s==="cal"?"none":"";
   $("spinBox").hidden=s!=="spin";$("readout").hidden=s==="cal"||s==="manual";$("main").hidden=s==="cal";
   $("main").textContent=s==="manual"?"This is north":s==="aim"?"Start turning":fixing?"Show result":"Finish early";
   $("main").classList.toggle("primary",s!=="spin"||fixing);
+  $("acts").classList.toggle("two",s==="spin");$("alt").classList.toggle("link",s!=="spin");
   $("alt").textContent=s==="cal"?"Set north by hand instead":s==="manual"?"Use the compass instead":s==="aim"?"Set the compass again":"Pause";
   $("main").disabled=false;
   paintScan();
@@ -356,8 +409,10 @@ function paintScan(){
     return;
   }
   if(!cur)return;
-  if(cur.az!=null)setText("rBear","Facing "+Math.round(cur.az)%360+"° "+compass(cur.az));
-  setText("rElev",Math.round(cur.el)+"° up");
+  if(cur.az!=null)setText("rBear",Math.round(cur.az)%360+"° "+compass(cur.az));
+  setText("rElev",Math.round(cur.el)+"°");
+  var sec=step==="spin"?Math.floor((now-spinStart)/1000):0;
+  setText("rTime",(step==="spin"?"T+":"T-")+("0"+Math.floor(sec/60)).slice(-2)+":"+("0"+sec%60).slice(-2));
   if(step==="aim"){
     var up=cur.el>-10&&cur.el<88;$("main").disabled=!up;
     setText("main",up?"Start turning":"Lift the phone upright");
